@@ -1,0 +1,13 @@
+{
+  "_comment": "逐 .gx-rev 元素的点亮锚点（句读索引，按 DOM 顺序）。这是「语义事实」：先读本项目分镜稿该镜旁白，按标点切成句读，再为每个画面元素标注它对应第几句。未列出的镜会退回 index.base.tpl 的线性均分公式并打印警告 —— 线性均分正是「语音/字幕到 B、画面仍是 A」的根因，因此每镜都应填写。改动后必须重跑 build_index.py 让 sync_expect.json 与 index.html 同步。",
+  "_format": {
+    "sNN": "int[]，长度必须等于该镜 .gx-rev 元素个数；值为 0 起的句读索引；允许重复（多个元素同属一句）",
+    "switch": "按镜可选的『焦点切换』不写在这里。在 build_index.py 的 S=[...] 该镜加 switch=True，section 会带 data-reveal-switch，同句读一组亮、上一组淡出；缺省为累加式点亮"
+  },
+  "_filling": [
+    "1. 打开分镜稿该镜「旁白」，用与 build_align.py 相同的标点规则切成句读，编号 0..M-1",
+    "2. 打开 scenes/sNN.html，按 DOM 顺序列出所有带 class=\"gx-rev\" 的元素",
+    "3. 逐个元素判断它在讲哪句旁白，填入该句读的索引；不要把 DOM 顺序当作句读顺序",
+    "4. 元素数 ≠ 数组长度、或索引 ≥ 句读数，build_index.py 会直接报错"
+  ]
+}

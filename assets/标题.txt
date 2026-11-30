@@ -1,0 +1,4 @@
+（格式说明文件，不是模板；不要复制进 production/cover/）
+（标题.txt 由模型在阶段 6 按 references/title-strategy.md 生成并选定，单行纯文本，内容来自当前封面简报与项目元数据）
+{{TITLE_STATEMENT}}
+（约束：去除空白后 ≤16 字符；必须是陈述句或判断句；禁止 ？ / ? 与疑问句式；与两版 SVG 标题完全一致；禁止取用 skill assets 中的示例文案）

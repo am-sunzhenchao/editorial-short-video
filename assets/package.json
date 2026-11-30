@@ -1,0 +1,15 @@
+{
+  "name": "editorial-short-video",
+  "private": true,
+  "version": "0.1.0",
+  "description": "编辑式竖版科普短视频审阅工程；本轮不渲染。",
+  "scripts": {
+    "dev": "npx --yes hyperframes preview",
+    "lint": "npx --yes hyperframes lint",
+    "validate": "npx --yes hyperframes validate",
+    "build": "python3 build_scenes.py",
+    "check": "python3 build_scenes.py && python3 check_structure.py && python3 check_timing.py && python3 check_sync.py && python3 check_av.py",
+    "check:cover": "python3 check_cover.py",
+    "check:av": "python3 check_av.py"
+  }
+}
