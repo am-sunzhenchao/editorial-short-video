@@ -28,6 +28,8 @@ TIMINGS = os.path.join(PROD, "voice_timings.json")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input",
         "link", "meta", "param", "source", "track", "wbr"}
 SCENE_RE = re.compile(r"^s(\d+)\.html$")
+SEMANTIC_SEL = re.compile(r"\.gx-rev|\.ask|\.ask-chip|\.fm-|\.learn-|\.node|\.same-cell")
+BAD_OPACITY = re.compile(r"opacity\s*:\s*\.(?:0?[1-9]\d*)\b")
 
 
 class Structure(HTMLParser):
@@ -191,6 +193,13 @@ def validate(html, keys, align, starts, tail, total):
     s.feed(html)
     s.close()
     errs = list(s.errors)
+    for m in re.finditer(r"([^{}]+)\{([^}]*)\}", html):
+        sel, body = m.group(1), m.group(2)
+        if SEMANTIC_SEL.search(sel):
+            bad = BAD_OPACITY.search(body)
+            if bad:
+                errs.append("语义元素仍使用低透明占位：%s %s"
+                            % (" ".join(sel.split()), bad.group(0)))
     if s.stack:
         errs.append("未闭合标签：%s" % "、".join(t for t, _ in s.stack))
     if s.orphans:
@@ -226,7 +235,7 @@ def validate(html, keys, align, starts, tail, total):
         for e in errs:
             print("[fail] " + e)
         raise SystemExit("[error] 结构校验失败，index.html 未写入")
-    print("[ok] 结构校验：标签平衡 · 每镜 1 个字幕容器 · 0 游离字幕 · 字幕条数 = 句读数")
+    print("[ok] 结构校验：标签平衡 · 每镜 1 个字幕容器 · 0 游离字幕 · 字幕条数 = 句读数 · 语义元素无低透明占位")
 
 
 if __name__ == "__main__":

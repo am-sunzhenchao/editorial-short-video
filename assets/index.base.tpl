@@ -39,7 +39,7 @@
 
     /* S01 — 场景条 ＋ 三张提问卡（本片目录） */
     #s01 .ask-banner { display: flex; gap: 14px; height: 92px; }
-    #s01 .ask-chip { flex: 1; display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--sage); font-size: 27px; opacity: .16; }
+    #s01 .ask-chip { flex: 1; display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--sage); font-size: 27px; opacity: 0; }
     #s01 .ask-list { display: flex; flex-direction: column; gap: 20px; margin-top: 34px; }
     #s01 .ask { position: relative; display: grid; grid-template-columns: 96px 1fr 176px; align-items: center; min-height: 178px; padding: 26px 30px 26px 0; box-shadow: 14px 18px 0 rgba(34,57,46,.045); opacity: 0; }
     #s01 .ask .idx { color: var(--orange); font: 700 34px ui-monospace, monospace; text-align: center; }
@@ -55,7 +55,7 @@
     #s02 .fm-doc-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 16px; border-bottom: 2px solid var(--ink); font-size: 30px; font-weight: 700; }
     #s02 .fm-doc-head span { color: var(--sage); font: 400 19px ui-monospace, monospace; letter-spacing: 1px; }
     #s02 .fm-note { margin-top: 12px; color: var(--sage); font-size: 21px; }
-    #s02 .fm-row { display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: start; padding: 15px 2px; border-bottom: 1px solid var(--line-soft); font-size: 26px; line-height: 1.4; opacity: .16; }
+    #s02 .fm-row { display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: start; padding: 15px 2px; border-bottom: 1px solid var(--line-soft); font-size: 26px; line-height: 1.4; opacity: 0; }
     #s02 .fm-row:last-child { border-bottom: 0; }
     #s02 .fm-row .num { color: var(--orange); font: 700 22px ui-monospace, monospace; }
     #s02 .venn { position: relative; height: 100%; background: var(--paper-card); border: 1px solid var(--line); }
@@ -79,7 +79,7 @@
     #s03 .path { position: relative; padding: 8px 0 0; }
     #s03 .path-track { position: absolute; left: 6%; right: 6%; top: 108px; height: 3px; background: var(--orange); transform-origin: left center; }
     #s03 .path-nodes { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
-    #s03 .node { position: relative; z-index: 1; min-height: 214px; padding: 24px 18px 26px; border: 1px solid var(--line); background: var(--paper-card); opacity: .18; }
+    #s03 .node { position: relative; z-index: 1; min-height: 214px; padding: 24px 18px 26px; border: 1px solid var(--line); background: var(--paper-card); opacity: 0; }
     #s03 .node .step { color: var(--sage); font: 700 19px ui-monospace, monospace; letter-spacing: 2px; }
     #s03 .node strong { display: block; margin-top: 14px; font-size: 30px; line-height: 1.28; letter-spacing: -.5px; }
     #s03 .node p { margin: 12px 0 0; color: var(--sage); font-size: 22px; line-height: 1.45; }

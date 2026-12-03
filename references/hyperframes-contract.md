@@ -180,7 +180,7 @@ clauses = [min(int(i / n_rev * span), span - 1) for i in range(n_rev)]
 
 `index.base.tpl` 用同一公式决定点亮时刻，`sync_expect.json` 又由它生成 —— 约定本身就是错的，校验永远绿。
 
-现在改为：`reveal.json` 逐元素登记「这个画面块在讲哪句旁白」（句读索引），`build_index.py` 优先用它；未登记的镜退回线性公式并打印 `[warn]`。`check_sync.py` 断言 3 校验激活时刻，断言 4 在 50%/80% 采样点读运行时 `opacity`，确认「该亮的都亮了」。
+现在改为：`reveal.json` 逐元素登记「这个画面块在讲哪句旁白」（句读索引），`build_index.py` 优先用它；未登记的镜退回线性公式并打印 `[warn]`。`check_sync.py` 断言 5 校验激活时刻，断言 3/4 在 20/50/80% 采样点读运行时 `opacity`，确认「该亮的都亮了、未讲的仍为 0」。
 
 **填写规程（每镜必做）**：
 1. 读分镜稿该镜「旁白」，按与 `build_align.py` 相同的标点规则切成句读，编号 `0..M-1`
@@ -192,7 +192,7 @@ clauses = [min(int(i / n_rev * span), span - 1) for i in range(n_rev)]
 
 默认「累加式点亮」：已讲述元素从 `opacity:0` 淡入到 1 后不淡出；**未讲述元素必须保持 0，不得用 `.14` 提前占位**。提前占位会被用户识别为“动效与语音字幕时机不一致”。
 
-在 `build_index.py` 的 `S = [...]` 该镜加 `switch=True`，section 会带 `data-reveal-switch`：`index.base.tpl` 把同句读的元素并成一组一起亮，切到下一组时上一组淡出到 `.14`。`check_sync.py` 断言 4 会额外检查切换式镜不得残留更早句读的可见元素。
+在 `build_index.py` 的 `S = [...]` 该镜加 `switch=True`，section 会带 `data-reveal-switch`：`index.base.tpl` 把同句读的元素并成一组一起亮，切到下一组时上一组淡出到 `0`。`check_sync.py` 断言 4 会额外检查切换式镜不得残留更早句读的可见元素。
 
 ### 9.5 校验入口
 
@@ -202,7 +202,7 @@ npm run check          # 已含 check_sync.py（4 类断言）+ check_av.py（�
 npm run check:av       # 单独跑语音基准
 ```
 
-`check_sync.py` 四类断言：① 字幕补间落在句读窗口 ② 20/50/80% 采样点可见字幕属于当前句读 ③ 动画激活时刻落在约定窗口 ④ **50/80% 采样点该亮的 `.gx-rev` 均已点亮**（切换式镜另查无残留）。
+`check_sync.py` 五类断言：① 字幕补间落在句读窗口 ② 20/50/80% 采样点可见字幕属于当前句读 ③ 50/80% 采样点该亮的 `.gx-rev` 均已点亮 ④ **未到句读的 `.gx-rev` 在 20/50/80% 采样点 `opacity≈0`**（切换式镜旧元素也淡出到 0）⑤ 动画激活时刻落在约定窗口。
 
 ### 9.6 用户手改页面的定点返工契约
 

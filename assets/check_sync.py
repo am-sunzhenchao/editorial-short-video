@@ -2,12 +2,12 @@
 """
 check_sync.py — 音画同步探针（headless Chrome）。
 
-四类断言：
+五类断言：
   1. 字幕排程：每个句读组的字幕补间必须完整落在该句读窗口内
   2. 字幕显示：每个句读取 20%/50%/80% 三个时刻，可见字幕必须属于该句读
-  3. 可见画面状态：50%/80% 采样点，登记为该句读及之前的 .gx-rev 必须已点亮；
-     data-reveal-switch 镜不得残留更早句读的可见元素（"画面仍是 A"）
-  4. 动画锚点：sync_expect.json 登记的每个元素，激活时刻必须落在约定句读窗口内；
+  3. 可见画面状态：50%/80% 采样点，登记为该句读及之前的 .gx-rev 必须已点亮
+  4. 提前显影：未到句读的 .gx-rev 必须 opacity≈0；切换式镜到下一组时旧元素也必须淡出到 0
+  5. 动画锚点：sync_expect.json 登记的每个元素，激活时刻必须落在约定句读窗口内；
      任何未登记的动画目标都会报错（新增动画必须同时登记）
 
 用法：python3 check_sync.py
@@ -77,10 +77,18 @@ HARNESS = r"""
             if (cs.indexOf(c) < 0) cs.push(c);
           });
           var revExpected = 0, revVisible = 0, revMin = 1e9, revMax = -1;
+          var revEarly = [], revLate = [];
           revNodes.forEach(function (n, ix) {
             var cc = revMap[ix];
+            var op = parseFloat(getComputedStyle(n).opacity);
             if (cc !== undefined && cc <= i) revExpected++;
-            if (parseFloat(getComputedStyle(n).opacity) > 0.5) {
+            if (cc !== undefined && cc > i && op > 0.02) {
+              revEarly.push({ ix: ix, clause: cc, opacity: +op.toFixed(3) });
+            }
+            if (switchMode && cc !== undefined && cc < i && op > 0.02) {
+              revLate.push({ ix: ix, clause: cc, opacity: +op.toFixed(3) });
+            }
+            if (op > 0.5) {
               revVisible++;
               if (cc !== undefined) { revMin = Math.min(revMin, cc); revMax = Math.max(revMax, cc); }
             }
@@ -90,6 +98,7 @@ HARNESS = r"""
             text: shown.map(function (n) { return n.textContent; }).join("").replace(/\s/g, ""),
             revExpected: revExpected, revVisible: revVisible,
             revMin: revMin === 1e9 ? null : revMin, revMax: revMax === -1 ? null : revMax,
+            revEarly: revEarly, revLate: revLate,
             hasRev: revNodes.length > 0, switchMode: switchMode
           });
         });
@@ -192,14 +201,23 @@ def main():
             errs.append("%s 句读 %d (t=%.2f) 字幕「%s」不是该句读的子串「%s」"
                         % (key, c, r["t"], r["text"][:24], exp[:24]))
 
-    # 4) 可见画面状态：当前句读该亮的 .gx-rev 必须已点亮；
-    #    切换式镜不得残留更早句读的可见元素（"语音/字幕到 B、画面仍是 A"）
+    # 4) 提前显影 + 可见画面状态
+    early_samples = 0
     rev_samples = 0
     for r in rows:
-        if not r.get("hasRev") or r["f"] < 0.5:
-            continue          # f=0.2 处补间可能尚未完成，不做可见状态断言
-        rev_samples += 1
+        if not r.get("hasRev"):
+            continue
+        early_samples += 1
         key, c, t = r["key"], r["clause"], r["t"]
+        if r.get("revEarly"):
+            errs.append("%s 句读 %d (t=%.2f, f=%.1f) 有 %d 个未讲元素提前显影：%s"
+                        % (key, c, t, r["f"], len(r["revEarly"]), r["revEarly"][:3]))
+        if r["f"] < 0.5:
+            continue          # f=0.2 处补间可能尚未完成，不做可见状态/淡出断言
+        rev_samples += 1
+        if r.get("switchMode") and r.get("revLate"):
+            errs.append("%s 句读 %d (t=%.2f) 切换式镜仍残留 %d 个旧元素（未淡出到 0）：%s"
+                        % (key, c, t, len(r["revLate"]), r["revLate"][:3]))
         exp, got = r["revExpected"], r["revVisible"]
         if exp and got < exp:
             errs.append("%s 句读 %d (t=%.2f) 该亮的 %d 个画面元素只亮了 %d 个（画面滞后）"
@@ -224,6 +242,7 @@ def main():
     for key, A in align.items():
         n = len(A["clauses"])
         print("  %s  %d/%d 句读有字幕" % (key, n, n))
+    print("提前显影   %d 次采样（未讲元素 opacity≈0）" % early_samples)
     print("可见状态   %d 次采样（.gx-rev 该亮的都已点亮）" % rev_samples)
     print("动画锚点   %d 项（未登记 %d 项）" % (len(anims), len(unregistered)))
     by = {}
@@ -237,7 +256,7 @@ def main():
         if len(errs) > 40:
             print("[fail] …共 %d 项" % len(errs))
         raise SystemExit(1)
-    print("[ok] 音画同步：字幕排程落在句读窗口内 · 采样无错位 · 画面可见状态无滞后 · 动画全部锚定到约定句读")
+    print("[ok] 音画同步：字幕排程落在句读窗口内 · 采样无错位 · 未讲元素保持 0 · 画面可见状态无滞后 · 动画全部锚定到约定句读")
 
 
 if __name__ == "__main__":
