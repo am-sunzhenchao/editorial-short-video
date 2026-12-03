@@ -6,7 +6,7 @@
 
 复盘实际消耗，大头**不是**写文案，而是：
 
-1. **反复重写同一套代码**：画面 CSS、GSAP 时间轴、字幕切分、分镜稿 HTML 样式、封面 SVG 结构 —— 每次新项目都从头生成一遍。
+1. **反复重写同一套代码**：画面 CSS、GSAP 时间轴、字幕切分、旧项目分镜稿 HTML 样式、封面 SVG 结构 —— 每次新项目都从头生成一遍。
 2. **反复实验与比对**：逐镜试听、比对音色基频、扫描 seed、重生成再回退。曾为「S03 音色不一致」做了编码/响度/F0 测量、8 seed × 3 条共 24 次生成、两轮扫描，最后发现只是探针脚本漏传 `prompt=""`。
 3. **手算与手写数字**：估时、场景起点、根总长，写死在 10 处；音轨一变就要全量重算并逐处同步。
 4. **把大输出灌进上下文**：lint / validate / dump-dom / 关键帧描述全文进对话。
@@ -17,7 +17,7 @@
 
 | 只由模型创作 | 由资产/脚本提供，不重新生成 |
 |---|---|
-| 分镜旁白文案 | 分镜稿 HTML 的 CSS 与 §00–§09 章节结构 |
+| 分镜旁白、画面、动效、衔接文案 | `storyboard.base.md` 的 §00–§09 结构与 `story_parser.py` 校验 |
 | 每镜「分镜内容 / 动效 / 素材」三行描述 | `index.base.tpl` 的 CSS 变量、版面、GSAP、`splitCaptions()` |
 | `build_index.py` 里 `S = [...]` 的每镜动效数据 | `build_voice.py` / `build_index.py` 全部逻辑 |
 | 封面非问句标题 / 要点 / 批注 / 描述（来自封面简报与项目元数据） | `references/title-strategy.md` 的四类标题方法、封面 SVG 的**版式骨架（仅几何 / 色板 / 字号，无文案）**、`render-cover.mjs` |
@@ -29,9 +29,9 @@
 
 ```bash
 # 1) 一条命令，复制全部资产（不产生任何模型生成）
-~/.codebuddy/skills/editorial-short-video/scripts/init-project.sh /path/to/新项目
+~/.codeflicker/skills/editorial-short-video/scripts/init-project.sh /path/to/新项目
 
-# 2) 模型只填 分镜稿.html 的 §04/§05（用骨架里那张示例卡复制 N 份）
+# 2) 模型只填 分镜稿.md 的 §03 衔接表、§04/§05（按模板逐镜复制，不写 HTML）
 # 3) 模型只写 build_index.py 的 S = [...] 数据区
 # 4) 三条命令，出全片工程
 arch -arm64 python3 production/build_voice.py
@@ -61,6 +61,12 @@ cd production && npm run lint && npm run validate
 | 遇到异常先做多轮对照实验 | 先查**已知踩坑清单**（`voice-chattts.md`、`hyperframes-contract.md`），多半已有答案 |
 | 把上次成品封面或 skill 里的示例文案 cp 进新项目当封面 | 阶段 6 先用封面简报生成非问句标题，再按内容清单与 `scenes/s01.html` 首帧生成；不自动读取 source / 分镜稿，`init-project.sh` 的 `cover/` 保持为空 |
 | 画面元素按 DOM 顺序均分句读、或拿 `align.json` 自己验自己 | `reveal.json` 逐元素语义锚点 + `check_av.py` 独立语音基准，两个自证循环都从外部打断 |
+| 按资料目录逐条拼接，段与段突然跳主题；把旁白抄成满屏文字 | 先写主线与段落继承物/交给物，逐镜补衔接；先图后字，完整解释交给旁白与字幕 |
+| 新项目继续生成 HTML 分镜稿，或只改文档不改提取脚本 | 统一 `分镜稿.md` + `story_parser.py`，新项目默认 Markdown |
+| 用户手改 `index.html` 后仍跑整页构建，或只改动画不改新句读 | 先备份最新页，只做定点补丁；配音→ASR→字幕→锚点→动效→时间轴整链更新，并做无关区域 diff |
+| 为截图/预览启动静态服务器、curl 探测端口 | 直接交付现有文件；需要目检就用无头浏览器读文件路径，不启动静态检查服务 |
+| 没讲到的元素用 `.14` 占位；同句元素按 DOM 顺序均分 | 未讲到元素 `opacity:0`，逐元素绑定语义句读，句内关键词用比例延迟，并验证出现前/后透明度 |
+| 把 PNG 复制到 assets 就宣称“已使用原图” | 检查最终页真实引用与关键帧显示；新闻图保真，方法图按色板重绘 |
 
 ## 6. 已经踩过、不必再验证的结论
 

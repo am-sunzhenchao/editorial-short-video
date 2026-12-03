@@ -21,15 +21,15 @@ mkdir -p "$DEST/production"/audio "$DEST/production"/cover "$DEST/production"/as
 # 工程骨架与脚本
 for f in index.base.tpl build_voice.py build_index.py build_align.py build_scenes.py \
          check_structure.py check_timing.py check_sync.py check_cover.py check_av.py \
-         sync_expect.json em.json reveal.json package.json hyperframes.json; do
+         sync_expect.json em.json reveal.json package.json hyperframes.json story_parser.py; do
   cp "$SKILL_DIR/assets/$f" "$DEST/production/$f"
 done
 cp "$SKILL_DIR/assets/vendor/gsap.min.js" "$DEST/production/vendor/gsap.min.js"
 cp "$SKILL_DIR"/assets/scenes/s??.html "$SKILL_DIR"/assets/scenes/s??.js "$DEST/production/scenes/"
 
-# 分镜稿骨架（已存在则不覆盖用户的修改）
-if [ ! -e "$DEST/分镜稿.html" ]; then
-  cp "$SKILL_DIR/assets/storyboard.base.html" "$DEST/分镜稿.html"
+# 分镜稿只生成 Markdown（已存在则不覆盖用户的修改）
+if [ ! -e "$DEST/分镜稿.md" ]; then
+  cp "$SKILL_DIR/assets/storyboard.base.md" "$DEST/分镜稿.md"
 fi
 
 # 封面：按需交付（references/cover-spec.md §1）。只创建空目录，不预置任何文件，
@@ -45,9 +45,10 @@ cat <<EOF
 
 接下来（模型只需创作内容）:
   1. 把 source.txt / PNG 放进 $DEST
-  2. 填 $DEST/分镜稿.html 的 §04 每镜 4 行 + §05 连读稿
-  3. 填 production/build_index.py 的 S = [...] 动效数据区
-  4. 依次跑:
+  2. 填 $DEST/分镜稿.md 的 §04 每镜 4 行 + 衔接 + §05 连读稿（不生成 HTML 分镜稿）
+  3. 跑 python3 $DEST/production/story_parser.py，校验结构、旁白同步与衔接
+  4. 填 production/build_index.py 的 S = [...] 动效数据区
+  5. 依次跑:
        arch -arm64 python3 $DEST/production/build_voice.py
        python3 $DEST/production/build_index.py     # 生成 S04+ 分片并拼装全片
        cd $DEST/production && npm run check        # 结构 / 时间 / 同步三项探针

@@ -9,14 +9,13 @@ build_voice.py — 从分镜稿提取全片旁白，一次性加载 ChatTTS 批�
   - ffprobe 回读每条真实时长，写入 voice_timings.json 供时间轴使用
 
 用法：arch -arm64 python3 build_voice.py [--force] [--ids S02,S08]
-      EDITORIAL_STORY=/path/to/分镜稿.html 可覆盖分镜稿路径
+      EDITORIAL_STORY=/path/to/分镜稿.md 可覆盖分镜稿路径（新项目默认 Markdown）
       --force 强制重生成已存在的音频（默认跳过）
 """
 import os
 import sys
 import re
 import json
-import html
 import argparse
 import subprocess
 
@@ -24,7 +23,7 @@ import subprocess
 PROD = os.path.dirname(os.path.abspath(__file__))
 ROOTDIR = os.path.dirname(PROD)
 # 分镜稿默认放在项目根目录；可用环境变量覆盖
-STORY = os.environ.get("EDITORIAL_STORY", os.path.join(ROOTDIR, "分镜稿.html"))
+STORY = os.environ.get("EDITORIAL_STORY", os.path.join(ROOTDIR, "分镜稿.md"))
 # ChatTTS 能力随 skill 自包含复制到 production/chattts/，不再依赖外部 skill
 SKILL = os.path.join(PROD, "chattts")
 ROOT = json.load(open(os.path.join(SKILL, "config.json"), encoding="utf-8"))["chatts_root"]
@@ -121,13 +120,10 @@ def tts_chunks(text):
 
 
 def extract_story():
-    s = open(STORY, encoding="utf-8").read()
-    sec = s[s.index("<!-- 04 分镜稿 -->"):s.index("<!-- 05 旁白连读稿 -->")]
+    from story_parser import extract_story as parse_story
     out = []
-    for _sid, body in re.findall(r'<article class="shot" id="(s\d+)">(.*?)</article>', sec, re.S):
-        no = re.search(r'<div class="no">(S\d+)</div>', body).group(1)
-        m = re.search(r'<div class="k">旁白</div><div class="v hl">(.*?)</div>', body, re.S)
-        raw = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip()
+    for shot in parse_story(STORY):
+        no, raw = shot["id"], shot["旁白"]
         out.append({"id": no, "text": normalize(raw), "display_text": raw,
                     "output": "%s/audio/%s.mp3" % (PROD, no), "style": "gentle_female"})
     return out

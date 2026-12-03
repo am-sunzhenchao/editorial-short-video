@@ -21,7 +21,7 @@
     body { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
     #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); }
     .scene { position: absolute; inset: 0; overflow: hidden; background: var(--paper); }
-    .scene-head { position: absolute; top: 72px; left: 80px; right: 80px; display: flex; justify-content: space-between; align-items: center; padding-bottom: 22px; border-bottom: 1px solid var(--line); color: var(--sage); font-size: 25px; letter-spacing: 3px; }
+    .scene-head { position: absolute; top: 72px; left: 80px; right: 80px; display: flex; justify-content: flex-start; align-items: center; padding-bottom: 22px; border-bottom: 1px solid var(--line); color: var(--sage); font-size: 25px; letter-spacing: 3px; }
     .scene-head b { color: var(--orange); font-weight: 600; }
     h1 { position: absolute; top: 160px; left: 80px; right: 80px; margin: 0; font-size: 88px; line-height: 1.16; letter-spacing: -4px; font-weight: 700; }
     h1 .accent { color: var(--orange); }
@@ -41,7 +41,7 @@
     #s01 .ask-banner { display: flex; gap: 14px; height: 92px; }
     #s01 .ask-chip { flex: 1; display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--sage); font-size: 27px; opacity: .16; }
     #s01 .ask-list { display: flex; flex-direction: column; gap: 20px; margin-top: 34px; }
-    #s01 .ask { position: relative; display: grid; grid-template-columns: 96px 1fr 176px; align-items: center; min-height: 178px; padding: 26px 30px 26px 0; box-shadow: 14px 18px 0 rgba(34,57,46,.045); opacity: .14; }
+    #s01 .ask { position: relative; display: grid; grid-template-columns: 96px 1fr 176px; align-items: center; min-height: 178px; padding: 26px 30px 26px 0; box-shadow: 14px 18px 0 rgba(34,57,46,.045); opacity: 0; }
     #s01 .ask .idx { color: var(--orange); font: 700 34px ui-monospace, monospace; text-align: center; }
     #s01 .ask .q { font-size: 38px; font-weight: 600; line-height: 1.34; }
     #s01 .ask .q em { color: var(--orange); font-style: normal; }
@@ -51,7 +51,7 @@
 
     /* S02 — 文档卡 ＋ 同心包含图 ＋ 三格类比 */
     #s02 .fm-top { display: grid; grid-template-columns: 1fr 330px; gap: 26px; height: 396px; }
-    #s02 .fm-doc { padding: 24px 28px; box-shadow: 14px 18px 0 rgba(34,57,46,.045); opacity: .14; }
+    #s02 .fm-doc { padding: 24px 28px; box-shadow: 14px 18px 0 rgba(34,57,46,.045); opacity: 0; }
     #s02 .fm-doc-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 16px; border-bottom: 2px solid var(--ink); font-size: 30px; font-weight: 700; }
     #s02 .fm-doc-head span { color: var(--sage); font: 400 19px ui-monospace, monospace; letter-spacing: 1px; }
     #s02 .fm-note { margin-top: 12px; color: var(--sage); font-size: 21px; }
@@ -68,7 +68,7 @@
     #s02 .venn .llm b { bottom: 20px; color: var(--orange); font-size: 21px; }
     #s02 .venn .venn-note { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 6px 0; text-align: center; color: var(--sage); font-size: 20px; }
     #s02 .learn { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 26px; }
-    #s02 .learn-cell { padding: 22px 22px 24px; min-height: 236px; border: 2px solid var(--ink); background: var(--paper-card); opacity: .14; }
+    #s02 .learn-cell { padding: 22px 22px 24px; min-height: 236px; border: 2px solid var(--ink); background: var(--paper-card); opacity: 0; }
     #s02 .learn-cell .eyebrow { color: var(--orange); font: 700 20px ui-monospace, monospace; letter-spacing: 1px; }
     #s02 .learn-cell strong { display: block; margin-top: 14px; font-size: 30px; }
     #s02 .learn-cell p { margin: 12px 0 0; color: var(--sage); font-size: 24px; line-height: 1.45; }
@@ -86,14 +86,14 @@
     #s03 .node.final { border: 2px solid var(--orange); }
     #s03 .stamp { position: absolute; right: -6px; top: -26px; z-index: 2; padding: 10px 18px; border: 4px solid var(--orange); color: var(--orange); background: rgba(255,254,249,.94); font-size: 25px; font-weight: 700; letter-spacing: 2px; opacity: 0; transform: rotate(-6deg); }
     #s03 .same { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 34px; }
-    #s03 .same-cell { padding: 22px 26px; min-height: 176px; border-left: 5px solid var(--orange); background: var(--paper-card); opacity: .14; }
+    #s03 .same-cell { padding: 22px 26px; min-height: 176px; border-left: 5px solid var(--orange); background: var(--paper-card); opacity: 0; }
     #s03 .same-cell .lbl { color: var(--orange); font-size: 21px; font-weight: 700; letter-spacing: 2px; }
     #s03 .same-cell .body { margin-top: 12px; font-size: 27px; line-height: 1.5; }
     #s03 .same-cell .body em { color: var(--orange); font-style: normal; }
 
     /* S04+ — 编辑式通用组件（由 build_index.py 生成分镜时使用） */
     .gx .focus { display: flex; flex-direction: column; gap: 18px; }
-    .gx-rev { opacity: .14; }
+    .gx-rev { opacity: 0; }
     .gx-banner { padding: 20px 26px; border: 2px solid var(--orange); background: var(--paper-card); font-size: 31px; line-height: 1.45; font-weight: 600; transform-origin: left center; }
     .gx-banner.soft { border: 1px solid var(--line); font-weight: 500; }
     .gx-banner strong, .gx-banner .accent { color: var(--orange); }
@@ -281,11 +281,11 @@
         if (fx === "slide") tl.fromTo(el, { opacity: 0, x: 900, rotation: 2 }, { opacity: 1, x: 0, rotation: 0, duration: .7, ease: "power3.out" }, at);
         else if (fx === "box") tl.fromTo(el, { scaleX: 0 }, { opacity: 1, scaleX: 1, duration: .45, ease }, at);
         else if (fx === "arrow") tl.fromTo(el, { opacity: 1, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: .5, ease }, at);
-        else tl.fromTo(el, { opacity: .14, y: 18 }, { opacity: 1, y: 0, duration: .42, ease }, at);
+        else tl.fromTo(el, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .42, ease }, at);
       });
       if (switchMode && gi > 0) {
         groups[order[gi - 1]].forEach(el =>
-          tl.to(el, { opacity: .14, duration: .35, ease }, at));
+          tl.to(el, { opacity: 0, duration: .35, ease }, at));
       }
     });
     captions(SC[key], "#" + sc.id + " .caption");

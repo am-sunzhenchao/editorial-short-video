@@ -36,7 +36,7 @@
 | 封面符号 | 140 | 900 | 1.0 |
 | 编号 / 核心内容块 | 44–52 | 800–900 | 1.3 |
 
-**内容红线**：封面文案（标题、要点、批注、页眉系列名、描述、话题标签）来自当前封面简报与项目元数据，**禁止从 skill `assets/` 或任何历史成品取用**。封面阶段不自动读取 `source.txt`、`source.md` 或 `分镜稿.html §04`；只有用户明确要求时，才把它们作为补充输入。
+**内容红线**：封面文案（标题、要点、批注、页眉系列名、描述、话题标签）来自当前封面简报与项目元数据，**禁止从 skill `assets/` 或任何历史成品取用**。封面阶段不自动读取 `source.txt`、`source.md` 或 `分镜稿.md §04`；只有用户明确要求时，才把它们作为补充输入。
 
 ## 3. 交付文件（职责与内容来源）
 
@@ -69,7 +69,7 @@
 - 语气
 - 禁区
 
-可补充读取轻量项目元数据。**不得自动读取** `source.txt` / `source.md` / `分镜稿.html §04`。简报不足时先追问；用户明确要求使用已有素材时，才补充读取。`scenes/s01.html` 只在生成 V2 时读取。
+可补充读取轻量项目元数据。**不得自动读取** `source.txt` / `source.md` / `分镜稿.md §04`。简报不足时先追问；用户明确要求使用已有素材时，才补充读取。`scenes/s01.html` 只在生成 V2 时读取。
 
 禁止从 skill `assets/` 读取任何文案作为内容。
 
@@ -130,33 +130,28 @@
 - 直接写出 `标题.txt` / `描述.txt`
 - 跑 §6 自检与目检
 
-## 5. `render-cover.mjs`（导出工具，交付但不执行）
+## 5. `render-cover.mjs`（共享导出工具）
 
-```js
-// cover/render-cover.mjs — PNG 导出工具
-// 用法（确认后）：node cover/render-cover.mjs   （需先 npm i -D @resvg/resvg-js）
-import { Resvg } from "@resvg/resvg-js";
-import { readFileSync, writeFileSync } from "fs";
-import { dirname, resolve } from "path";
-import { fileURLToPath } from "url";
+渲染依赖 **只在 skill 固定目录安装一次**：
 
-const here = dirname(fileURLToPath(import.meta.url));
-const jobs = [
-  { src: "封面v1.svg", out: "封面v1.png", width: 1080 },
-  { src: "封面v2.svg", out: "封面v2.png", width: 1080 },
-];
-
-for (const j of jobs) {
-  const resvg = new Resvg(readFileSync(resolve(here, j.src), "utf8"), {
-    fitTo: { mode: "width", value: j.width },
-    font: { loadSystemFonts: true, defaultFontFamily: "PingFang SC" },
-  });
-  writeFileSync(resolve(here, j.out), resvg.render().asPng());
-  console.log(`Rendered ${j.src} → ${j.out}`);
-}
+```bash
+cd ~/.codeflicker/skills/editorial-short-video/tools/cover-render
+npm install @resvg/resvg-js
 ```
 
-> 视频素材的 SVG→PNG 转换走 `svg2png.mjs`，不走本脚本。封面 PNG 仅在用户明确要求导出时才跑。
+该目录的 `render-cover.mjs` 是真正的渲染器；项目里的 `cover/render-cover.mjs` 只是薄封装，自动把当前项目 `cover/` 目录传给共享渲染器。因此**新项目无需安装 `@resvg/resvg-js`**。
+
+用户明确要求导出 PNG 时：
+
+```bash
+cd <项目>/production
+node cover/render-cover.mjs                 # V1 + V2
+node cover/render-cover.mjs --only v1       # 只导出 V1
+node cover/render-cover.mjs --only v2       # 只导出 V2
+node cover/render-cover.mjs --width 1080    # 指定宽度
+```
+
+> 默认仍只交付 SVG；PNG 仅在用户明确要求时生成。视频素材的 SVG→PNG 转换走 `svg2png.mjs`，不走本脚本。
 
 ## 6. 自检
 

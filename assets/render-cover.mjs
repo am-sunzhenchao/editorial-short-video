@@ -1,23 +1,18 @@
-// cover/render-cover.mjs — PNG 导出模板
-// 来源：vertical-short-video-production / references/code-templates.md §9
-// 规范：封面先只产出 SVG，经 Review 确认后再转 PNG。本轮不执行本脚本。
-// 用法（确认后）：node cover/render-cover.mjs   （需先 npm i -D @resvg/resvg-js）
-import { Resvg } from "@resvg/resvg-js";
-import { readFileSync, writeFileSync } from "fs";
-import { dirname, resolve } from "path";
-import { fileURLToPath } from "url";
+// cover/render-cover.mjs — 项目内薄封装；真正依赖集中在 skill tools/cover-render。
+// 用法：node cover/render-cover.mjs [--only v1|v2] [--width 1080]
+// 默认渲染当前项目 cover/ 下的两版封面；项目内无需安装 @resvg/resvg-js。
+import { spawnSync } from "node:child_process";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { homedir } from "node:os";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const jobs = [
-  { src: "封面v1.svg", out: "封面v1.png", width: 1080 },
-  { src: "封面v2.svg", out: "封面v2.png", width: 1080 },
-];
-
-for (const j of jobs) {
-  const resvg = new Resvg(readFileSync(resolve(here, j.src), "utf8"), {
-    fitTo: { mode: "width", value: j.width },
-    font: { loadSystemFonts: true, defaultFontFamily: "PingFang SC" },
-  });
-  writeFileSync(resolve(here, j.out), resvg.render().asPng());
-  console.log(`Rendered ${j.src} → ${j.out}`);
-}
+const shared = resolve(
+  homedir(),
+  ".codeflicker/skills/editorial-short-video/tools/cover-render/render-cover.mjs",
+);
+const result = spawnSync(process.execPath, [shared, here, ...process.argv.slice(2)], {
+  stdio: "inherit",
+});
+if (result.error) throw result.error;
+process.exit(result.status ?? 1);

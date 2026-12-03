@@ -17,7 +17,7 @@ import shutil
 # 所有路径从脚本自身位置推导；复制整个 assets/ 到新项目 production/ 后即可直接运行。
 PROD = os.path.dirname(os.path.abspath(__file__))
 ROOTDIR = os.path.dirname(PROD)
-STORY = os.environ.get("EDITORIAL_STORY", os.path.join(ROOTDIR, "分镜稿.html"))
+STORY = os.environ.get("EDITORIAL_STORY", os.path.join(ROOTDIR, "分镜稿.md"))
 INDEX = PROD + "/index.html"
 PROJECT = os.environ.get("EDITORIAL_TITLE", os.path.splitext(os.path.basename(STORY))[0])
 
@@ -302,7 +302,7 @@ def render_section(d):
     # switch=True：该镜启用焦点切换（同句读一组亮、上一组淡出），缺省为累加式点亮
     sw = ' data-reveal-switch="1"' if d.get("switch") else ''
     return """<section id="%s" class="scene clip gx" data-track-index="0"%s>
-    <div class="scene-head"><span><b>%s</b></span><span>系列名</span></div>
+    <div class="scene-head"><span><b>%s</b></span></div>
     <h1>%s</h1>
     <div class="deck">%s</div>
     <div class="focus">
@@ -416,10 +416,14 @@ open(PROD + "/README.md", "w", encoding="utf-8").write(
     "`build_voice.py` 只使用随项目自包含的 `chattts/` 能力；不引入其他 TTS。\n"
     "GSAP 已本地化（`vendor/gsap.min.js`），预览不依赖 CDN。**本轮不执行 `hyperframes render`。**\n")
 
-# ---------------------------------------------------------------- 分镜稿 §06 写入 seed（锚点缺失时静默跳过）
+# ---------------------------------------------------------------- 分镜稿 §06 写入 seed（Markdown 优先；兼容旧 HTML）
 if os.path.exists(STORY):
     st = open(STORY, encoding="utf-8").read()
     changed = False
+    if STORY.lower().endswith(".md"):
+        updated = re.sub(r"manual_seed\s*=\s*\d+", "manual_seed = %d" % SEED, st, count=1)
+        changed = updated != st
+        st = updated
     old = "  <p><strong>音色固定</strong>：ChatTTS <code>gentle_female</code>，全片一致，不换 speaker、不叠加额外降速参数。</p>"
     new = ("  <p><strong>音色固定</strong>：ChatTTS <code>gentle_female</code>，全片一致，不换 speaker、不叠加额外降速参数。"
            "制作阶段确定<strong>固定随机种子 <code>manual_seed = %d</code></strong>，全片批量生成，"
