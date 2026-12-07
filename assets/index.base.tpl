@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-resolution="portrait">
+<html lang="zh-CN" data-resolution="portrait" data-theme="__THEME__">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1080, height=1920" />
@@ -7,6 +7,7 @@
   <script src="./vendor/gsap.min.js"></script>
   <style>
     :root {
+      /*THEME_VARS:BEGIN*/
       --paper: #F7F5EF;
       --paper-card: #FFFEF9;
       --ink: #22392E;
@@ -15,7 +16,15 @@
       --line: #C5CDBB;
       --line-soft: #DCE0D4;
       --yellow: #D8AA5C;
+      /*THEME_VARS:END*/
     }
+    .hot { color: var(--orange); font-weight: 700; }
+    /* 可选组件：四阶段进度条。需要时在 #root 内加 <div id="phasebar">…</div>，
+       四个 .ph 写阶段名，播放中用 gsap 改 .pl 的 width / .ph 的 opacity。 */
+    #phasebar { position: absolute; top: 20px; left: 80px; right: 80px; height: 34px; display: flex; align-items: center; gap: 10px; z-index: 30; pointer-events: none; }
+    #phasebar .ph { flex: 1; text-align: center; color: var(--sage); font-size: 21px; font-weight: 600; letter-spacing: 5px; opacity: .30; }
+    #phasebar .ph::before { content: "● "; font-size: 14px; }
+    #phasebar .pl { position: absolute; left: 0; bottom: -4px; height: 3px; width: 0%; background: var(--orange); box-shadow: 0 0 18px var(--orange); }
     * { box-sizing: border-box; }
     html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); }
     body { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
@@ -35,13 +44,13 @@
     .captions { position: absolute; left: 70px; right: 70px; bottom: 250px; height: 170px; }
     .caption { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; opacity: 0; color: var(--ink); white-space: nowrap; font-size: 64px; line-height: 1.24; font-weight: 500; letter-spacing: -1.5px; }
     .caption em { color: var(--orange); font-style: normal; }
-    .safe-note { position: absolute; bottom: 78px; left: 80px; right: 80px; text-align: center; color: #8A998B; font-size: 20px; letter-spacing: 2px; opacity: .55; }
+    .safe-note { position: absolute; bottom: 78px; left: 80px; right: 80px; text-align: center; color: var(--note); font-size: 20px; letter-spacing: 2px; opacity: .55; }
 
     /* S01 — 场景条 ＋ 三张提问卡（本片目录） */
     #s01 .ask-banner { display: flex; gap: 14px; height: 92px; }
     #s01 .ask-chip { flex: 1; display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--sage); font-size: 27px; opacity: 0; }
     #s01 .ask-list { display: flex; flex-direction: column; gap: 20px; margin-top: 34px; }
-    #s01 .ask { position: relative; display: grid; grid-template-columns: 96px 1fr 176px; align-items: center; min-height: 178px; padding: 26px 30px 26px 0; box-shadow: 14px 18px 0 rgba(34,57,46,.045); opacity: 0; }
+    #s01 .ask { position: relative; display: grid; grid-template-columns: 96px 1fr 176px; align-items: center; min-height: 178px; padding: 26px 30px 26px 0; box-shadow: 14px 18px 0 var(--shadow); opacity: 0; }
     #s01 .ask .idx { color: var(--orange); font: 700 34px ui-monospace, monospace; text-align: center; }
     #s01 .ask .q { font-size: 38px; font-weight: 600; line-height: 1.34; }
     #s01 .ask .q em { color: var(--orange); font-style: normal; }
@@ -51,7 +60,7 @@
 
     /* S02 — 文档卡 ＋ 同心包含图 ＋ 三格类比 */
     #s02 .fm-top { display: grid; grid-template-columns: 1fr 330px; gap: 26px; height: 396px; }
-    #s02 .fm-doc { padding: 24px 28px; box-shadow: 14px 18px 0 rgba(34,57,46,.045); opacity: 0; }
+    #s02 .fm-doc { padding: 24px 28px; box-shadow: 14px 18px 0 var(--shadow); opacity: 0; }
     #s02 .fm-doc-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 16px; border-bottom: 2px solid var(--ink); font-size: 30px; font-weight: 700; }
     #s02 .fm-doc-head span { color: var(--sage); font: 400 19px ui-monospace, monospace; letter-spacing: 1px; }
     #s02 .fm-note { margin-top: 12px; color: var(--sage); font-size: 21px; }
@@ -84,7 +93,7 @@
     #s03 .node strong { display: block; margin-top: 14px; font-size: 30px; line-height: 1.28; letter-spacing: -.5px; }
     #s03 .node p { margin: 12px 0 0; color: var(--sage); font-size: 22px; line-height: 1.45; }
     #s03 .node.final { border: 2px solid var(--orange); }
-    #s03 .stamp { position: absolute; right: -6px; top: -26px; z-index: 2; padding: 10px 18px; border: 4px solid var(--orange); color: var(--orange); background: rgba(255,254,249,.94); font-size: 25px; font-weight: 700; letter-spacing: 2px; opacity: 0; transform: rotate(-6deg); }
+    #s03 .stamp { position: absolute; right: -6px; top: -26px; z-index: 2; padding: 10px 18px; border: 4px solid var(--orange); color: var(--orange); background: var(--stamp); font-size: 25px; font-weight: 700; letter-spacing: 2px; opacity: 0; transform: rotate(-6deg); }
     #s03 .same { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 34px; }
     #s03 .same-cell { padding: 22px 26px; min-height: 176px; border-left: 5px solid var(--orange); background: var(--paper-card); opacity: 0; }
     #s03 .same-cell .lbl { color: var(--orange); font-size: 21px; font-weight: 700; letter-spacing: 2px; }
@@ -97,7 +106,7 @@
     .gx-banner { padding: 20px 26px; border: 2px solid var(--orange); background: var(--paper-card); font-size: 31px; line-height: 1.45; font-weight: 600; transform-origin: left center; }
     .gx-banner.soft { border: 1px solid var(--line); font-weight: 500; }
     .gx-banner strong, .gx-banner .accent { color: var(--orange); }
-    .gx-doc { padding: 26px 30px; box-shadow: 14px 18px 0 rgba(34,57,46,.045); }
+    .gx-doc { padding: 26px 30px; box-shadow: 14px 18px 0 var(--shadow); }
     .gx-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 20px; border-bottom: 2px solid var(--ink); font-size: 30px; font-weight: 700; }
     .gx-head small { color: var(--sage); font-size: 20px; font-weight: 400; }
     .gx-row { padding: 15px 4px; border-bottom: 1px solid var(--line-soft); font-size: 29px; line-height: 1.4; }

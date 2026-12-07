@@ -8,9 +8,10 @@
     "lint": "npx --yes hyperframes lint",
     "validate": "npx --yes hyperframes validate",
     "build": "python3 build_scenes.py",
-    "check": "python3 build_scenes.py && python3 check_structure.py && python3 check_timing.py && python3 check_sync.py && python3 check_av.py && python3 check_visual.py",
+    "check": "python3 build_scenes.py && python3 check_structure.py && python3 check_timing.py && python3 check_sync.py && python3 check_av.py && python3 check_visual.py && python3 check_theme.py",
     "check:cover": "python3 check_cover.py",
     "check:av": "python3 check_av.py",
-    "check:visual": "python3 check_visual.py"
+    "check:visual": "python3 check_visual.py",
+    "check:theme": "python3 check_theme.py"
   }
 }

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <!--
+    封面 V2 · 版式骨架（无内容）
+    关键：中间「主视觉区」必须按本项目 production/scenes/s01.html 的首帧结构重绘。
+    本骨架只给出页眉 / 非问句标题 / 收束的位置与配色，不提供任何首帧元素。
+    禁止套用某个示例首帧的日期行 / 书单卡 / 固定四行。
+    无页脚：封面底部不放任何页脚文字；底部批注框就是最后一行内容。
+    用法：cp 到 production/cover/封面v2.svg，按 references/cover-spec.md §4 Step 4 生成。
+    深色主题骨架：色板与 themes.json 的 dark 一致。
+    用法：选定 dark 主题后 cp 到 production/cover/封面2.svg，再按 cover-spec.md 填掉 {{...}}。
+    色板：paper #080D1A / card #151E33 / ink #F3F6FC / orange #FF6B4A / sage #9FAEC9 / line #2E3C5A / soft #202B44
+  -->
+  <rect width="1080" height="1440" fill="#080D1A"/>
+
+  <!-- 页眉：文案必须取自本项目首帧页眉（章节 / 镜号 / 开场标记等），不得编造 -->
+  <text x="80" y="78" font-family="PingFang SC, sans-serif" font-size="28" font-weight="700" fill="#FF6B4A" letter-spacing="2">{{FIRST_FRAME_HEADER}}</text>
+  <text x="1000" y="78" font-family="PingFang SC, sans-serif" font-size="25" fill="#9FAEC9" text-anchor="end">{{SERIES}}</text>
+  <line x1="80" y1="106" x2="1000" y2="106" stroke="#2E3C5A" stroke-width="2"/>
+
+  <!--
+    非问句大标题（与 V1 同源）：{{TITLE_LINE1}} / {{TITLE_LINE2_A}} + {{TITLE_EM}}(橙色强调词) + {{TITLE_LINE2_B}}
+    三段合起来必须是 ≤16 字陈述句 / 判断句，禁止 ？ / ? 与疑问句式；句末不放问号。字号 86/900。
+  -->
+  <text x="80" y="200" data-cover-title-line="1" font-family="PingFang SC, sans-serif" font-size="86" font-weight="900" fill="#F3F6FC" letter-spacing="-2">{{TITLE_LINE1}}</text>
+  <text x="80" y="306" data-cover-title-line="2" font-family="PingFang SC, sans-serif" font-size="86" font-weight="900" fill="#F3F6FC" letter-spacing="-2">{{TITLE_LINE2_A}}<tspan fill="#FF6B4A">{{TITLE_EM}}</tspan>{{TITLE_LINE2_B}}</text>
+  <rect x="80" y="326" width="316" height="6" fill="#FF6B4A"/>
+
+  <!--
+    ===== 主视觉区（版心 y 368–1180）=====
+    这里必须重绘本项目 S01 首帧的结构：打开 production/scenes/s01.html，
+    记下页眉下方有哪些元素（卡片 / 索引 / 时间轴 / 批注…）、各几行、各自的文字，
+    再用同一色板按下面的版心重排。区块数量与位置以本项目首帧为准，可自由增删元素。
+
+    下面的虚线框与 {{FIRST_FRAME_AREA}} 只是「必须替换」的标记：
+    生成时删除虚线框和这个 text，改为真实的首帧结构元素。
+    若保留占位符，check_cover.py 会判定封面未完成。
+  -->
+  <rect x="80" y="368" width="920" height="812" fill="none" stroke="#2E3C5A" stroke-width="2" stroke-dasharray="8 8"/>
+  <text x="540" y="780" font-family="PingFang SC, sans-serif" font-size="30" fill="#9FAEC9" text-anchor="middle">{{FIRST_FRAME_AREA}}</text>
+
+  <!-- 底部批注框：{{ANNOTATION_LABEL}}(≤6字) / {{ANNOTATION_TEXT}} = 全片一句收束(≤14字)，与 V1 同源 -->
+  <rect x="80" y="1210" width="920" height="96" fill="#151E33" stroke="#FF6B4A" stroke-width="3"/>
+  <rect x="80" y="1210" width="8" height="96" fill="#FF6B4A"/>
+  <text x="116" y="1250" font-family="PingFang SC, sans-serif" font-size="24" font-weight="700" fill="#FF6B4A" letter-spacing="2">{{ANNOTATION_LABEL}}</text>
+  <text x="116" y="1292" font-family="PingFang SC, sans-serif" font-size="42" font-weight="700" fill="#F3F6FC">{{ANNOTATION_TEXT}}</text>
+
+  <!-- 无页脚：底部批注框下方留白，不放任何页脚文字 -->
+</svg>

@@ -11,6 +11,7 @@ build_scenes.py — 唯一构建入口：骨架 + scenes 分片 → index.html�
 任何一步失败都会以非 0 退出，不产出半成品 index.html。
 用法：python3 build_scenes.py
 """
+import argparse
 import json
 import os
 import re
@@ -18,6 +19,7 @@ import sys
 from html.parser import HTMLParser
 
 import build_align
+import theme as theme_lib
 
 PROD = os.path.dirname(os.path.abspath(__file__))
 SCENES = os.path.join(PROD, "scenes")
@@ -90,7 +92,7 @@ def indent(js):
     return "\n".join(("  " + ln) if ln.strip() else ln for ln in js.rstrip().split("\n"))
 
 
-def build():
+def build(theme_name=None):
     align = build_align.run()
     tim = json.load(open(TIMINGS, encoding="utf-8"))
     tail = tim.get("tailSeconds", 0.1)
@@ -108,6 +110,10 @@ def build():
     total = round(acc, 3)
 
     shell = open(SHELL, encoding="utf-8").read()
+    tname, tdata = theme_lib.resolve_theme(theme_name, prod=PROD)
+    if theme_name:
+        theme_lib.set_theme(theme_name, prod=PROD)
+    shell = theme_lib.apply_theme(shell, tname, tdata)
     for token in ("__TOTAL_DURATION__", "<!--SCENES-->", "<!--AUDIO-->"):
         if token not in shell:
             raise SystemExit("[error] 骨架缺少占位 %s" % token)
@@ -185,7 +191,8 @@ def build():
         print(" %-4s %7.3fs %6.3fs  %2d    %2d"
               % (k, starts[k], align[k]["audio"] + tail, len(align[k]["clauses"]),
                  len(align[k]["clauses"])))
-    print("[ok] index.html：%d 镜 · %d 条音轨 · 总长 %.3fs" % (len(keys), len(audios), total))
+    print("[ok] index.html：%d 镜 · %d 条音轨 · 总长 %.3fs · 主题 %s" %
+          (len(keys), len(audios), total, tname))
 
 
 def validate(html, keys, align, starts, tail, total):
@@ -239,4 +246,8 @@ def validate(html, keys, align, starts, tail, total):
 
 
 if __name__ == "__main__":
-    build()
+    ap = argparse.ArgumentParser(description="组装分镜为 index.html（主题可选 warm/dark）")
+    ap.add_argument("--theme", choices=list(theme_lib.load_themes()["themes"]),
+                    default=None, help="覆盖 theme.json 的主题选择")
+    args = ap.parse_args()
+    build(args.theme)

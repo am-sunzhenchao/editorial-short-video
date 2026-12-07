@@ -1,0 +1,44 @@
+{
+  "_comment": "主题色板。warm = skill 默认暖白纸面；dark = 从参考成片 index.html 提取的深色科技风。新建项目先生成两份预览，由用户选定后写入 production/theme.json；build_scenes.py 与 preview_themes.py 都读这里。",
+  "default": "warm",
+  "themes": {
+    "warm": {
+      "label": "暖白纸面",
+      "vars": {
+        "--paper": "#F7F5EF",
+        "--paper-card": "#FFFEF9",
+        "--ink": "#22392E",
+        "--orange": "#CC532F",
+        "--sage": "#637962",
+        "--line": "#C5CDBB",
+        "--line-soft": "#DCE0D4",
+        "--yellow": "#D8AA5C"
+      },
+      "extra": {
+        "shadow": "rgba(34,57,46,.045)",
+        "stamp": "rgba(255,254,249,.94)",
+        "note": "#8A998B",
+        "glow": "none"
+      }
+    },
+    "dark": {
+      "label": "深色科技",
+      "vars": {
+        "--paper": "#080D1A",
+        "--paper-card": "#151E33",
+        "--ink": "#F3F6FC",
+        "--orange": "#FF6B4A",
+        "--sage": "#9FAEC9",
+        "--line": "#2E3C5A",
+        "--line-soft": "#202B44",
+        "--yellow": "#FFC857"
+      },
+      "extra": {
+        "shadow": "rgba(0,0,0,.28)",
+        "stamp": "rgba(21,30,51,.94)",
+        "note": "#9FAEC9",
+        "glow": "0 0 18px var(--orange)"
+      }
+    }
+  }
+}

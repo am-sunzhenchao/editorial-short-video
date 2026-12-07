@@ -31,12 +31,13 @@
 # 1) 一条命令，复制全部资产（不产生任何模型生成）
 ~/.codeflicker/skills/editorial-short-video/scripts/init-project.sh /path/to/新项目
 
-# 2) 模型只填 分镜稿.md 的 §03 衔接表、§04/§05（含每镜「视觉」三段字段，不写 HTML）
-# 3) 模型只写 build_index.py 的 S = [...] 数据区，blocks 用 viz_blocks 五类图示
-# 4) 命令，出全片工程；check:visual 必须全绿
+# 2) 模型只让用户选一次主题：preview_themes.py 出两份预览 → --choose warm|dark
+# 3) 模型只填 分镜稿.md 的 §03 衔接表、§04/§05（含每镜「视觉」三段字段，不写 HTML）
+# 4) 模型只写 build_index.py 的 S = [...] 数据区，blocks 用 viz_blocks 五类图示
+# 5) 命令，出全片工程；check:visual + check:theme 必须全绿
 arch -arm64 python3 production/build_voice.py
 python3 production/build_index.py
-cd production && npm run check:visual && npm run lint && npm run validate
+cd production && npm run check:visual && npm run check:theme && npm run lint && npm run validate
 ```
 
 对话里只需要报**结果**（几条音轨、总长、校验结论），不需要贴代码、不需要贴日志全文。

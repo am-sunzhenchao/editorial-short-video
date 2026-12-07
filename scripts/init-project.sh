@@ -20,7 +20,7 @@ mkdir -p "$DEST/production"/audio "$DEST/production"/cover "$DEST/production"/as
 
 # 工程骨架与脚本
 for f in index.base.tpl build_voice.py build_index.py build_align.py build_scenes.py \
-         viz_blocks.py check_visual.py \
+         viz_blocks.py check_visual.py theme.py themes.json preview_themes.py check_theme.py \
          check_structure.py check_timing.py check_sync.py check_cover.py check_av.py \
          sync_expect.json em.json reveal.json package.json hyperframes.json story_parser.py; do
   cp "$SKILL_DIR/assets/$f" "$DEST/production/$f"
@@ -46,16 +46,20 @@ cat <<EOF
 
 接下来（模型只需创作内容）:
   1. 把 source.txt / PNG 放进 $DEST
-  2. 填 $DEST/分镜稿.md 的 §04 每镜字段 +「视觉」字段 + 衔接 + §05 连读稿（不生成 HTML 分镜稿）
-  3. 跑 python3 $DEST/production/story_parser.py，校验结构、旁白同步、衔接与「视觉」字段
-  4. 填 production/build_index.py 的 S = [...] 数据区：每镜 blocks 只用
+  2. 主题二选一：cd $DEST/production && python3 preview_themes.py
+     生成 previews/theme-warm.html + theme-dark.html，让用户选；然后
+     python3 preview_themes.py --choose warm|dark    # 写 theme.json
+  3. 填 $DEST/分镜稿.md 的 §04 每镜字段 +「视觉」字段 + 衔接 + §05 连读稿（不生成 HTML 分镜稿）
+  4. 跑 python3 $DEST/production/story_parser.py，校验结构、旁白同步、衔接与「视觉」字段
+  5. 填 production/build_index.py 的 S = [...] 数据区：每镜 blocks 只用
      flow / compare / structure / quantity / state 五类 viz_blocks 图示组件。
      预置的 s01–s03 与 S 样例数据本身已是图示镜，可先跑一次 check:visual 看基线全绿
-  5. 依次跑:
+  6. 依次跑:
        arch -arm64 python3 $DEST/production/build_voice.py
        python3 $DEST/production/build_index.py     # 生成 S04+ 分片并拼装全片
-       cd $DEST/production && npm run check        # 结构 / 时间 / 同步 / 语音 / 图文结构
+       cd $DEST/production && npm run check        # 结构 / 时间 / 同步 / 语音 / 图文结构 / 主题
        npm run check:visual                       # 单独复核「多图少字」硬门禁
+       npm run check:theme                        # 单独复核主题一致性
        npm run lint && npm run validate
      只改分镜时用 python3 $DEST/production/build_scenes.py 重新拼装
 

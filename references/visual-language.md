@@ -2,18 +2,22 @@
 
 来源：`design-review-a-combined.html`（「01 视觉语言」+「A 编辑部的阅读桌」）。已固化在 `assets/index.base.tpl` 的 CSS 里，**直接复制，不要重新设计**。
 
-## 1. 色板（CSS 变量，照抄）
+## 1. 色板（CSS 变量，由 `themes.json` 注入，不要手改）
 
-| 变量 | 色值 | 用途 |
-|---|---|---|
-| `--paper` | `#F7F5EF` | 暖白纸面，页面底色 |
-| `--paper-card` | `#FFFEF9` | 卡片/书页，比底色亮一档 |
-| `--ink` | `#22392E` | 森林绿，正文与主标题 |
-| `--orange` | `#CC532F` | 批注橙，强调与框选 |
-| `--sage` | `#637962` | 鼠尾草，辅助文字、页眉、图注 |
-| `--line` | `#C5CDBB` | 分隔线 |
-| `--line-soft` | `#DCE0D4` | 行内浅分隔 |
-| `--yellow` | `#D8AA5C` | 书脊黄，点缀 |
+开工前先跑 `preview_themes.py --scenes 3`，让用户从暖白 / 深色两份分镜预览里二选一，再写 `theme.json`。主题是用户选择，不是质量评分；`check_theme.py` 只保证页面和封面 V2 与选择一致。
+
+| 变量 | 暖白 `warm` | 深色 `dark` | 用途 |
+|---|---|---|---|
+| `--paper` | `#F7F5EF` | `#080D1A` | 页面底色 |
+| `--paper-card` | `#FFFEF9` | `#151E33` | 卡片 / 书页 |
+| `--ink` | `#22392E` | `#F3F6FC` | 正文与主标题 |
+| `--orange` | `#CC532F` | `#FF6B4A` | 强调与框选 |
+| `--sage` | `#637962` | `#9FAEC9` | 辅助文字、页眉、图注 |
+| `--line` | `#C5CDBB` | `#2E3C5A` | 分隔线 |
+| `--line-soft` | `#DCE0D4` | `#202B44` | 行内浅分隔 |
+| `--yellow` | `#D8AA5C` | `#FFC857` | 点缀 |
+
+深色值取自用户现有成片 `index.html`；`index.base.tpl` 与 `viz_blocks.py` 共用变量，换主题不需要重写图示。阶段进度条 `#phasebar` 是可选组件，两主题共用同一套样式。
 
 字体：`-apple-system, BlinkMacSystemFont, Arial, sans-serif`（HyperFrames lint 对字体声明敏感，勿改回 PingFang 列表）；序号/代码用 `ui-monospace, monospace`。
 

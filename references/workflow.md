@@ -8,6 +8,15 @@
 
 确认并**写进分镜稿 §00/§09**：画布、发布平台、目标读者、音色、seed、tail、每阶段门禁。这些不要在每个会话里重新讨论。
 
+### 0.2 主题二选一（用户 review）
+
+```bash
+python3 preview_themes.py --scenes 3      # 生成暖白 / 深色两份静态分镜预览
+python3 preview_themes.py --choose dark   # 或 warm；写 production/theme.json
+```
+
+预览不需要配音，也不改 `index.html`；只用来让用户比较配色与版式。主题一旦选定就不再因偏好反复切换；后续所有图示、封面 V2 都跟这个主题走。
+
 ### 0.1 动手前预检（每次返工必做）
 
 1. **判断工程是否被用户手改**：用户明确说修改过 `index.html` / `jobs.json` 时，以磁盘最新文件为唯一事实源，立即备份；旧分片、旧备份、旧模板都不能覆盖它。
@@ -122,7 +131,7 @@ npm run check:visual                  # 16 镜「多图少字」合规表
 
 - `npm run lint` → 0 error；「拆成子合成」的 Studio 建议可忽略
 - `npm run validate` → 无控制台错误、资源加载、WCAG AA 对比度
-- `npm run check` → 结构 / 时间 / 音画同步（4 类断言）/ 语音基准 / **图文结构硬门禁**；`npm run check:av` 与 `npm run check:visual` 可单独跑
+- `npm run check` → 结构 / 时间 / 音画同步（4 类断言）/ 语音基准 / **图文结构硬门禁** / 主题一致性；`npm run check:av`、`npm run check:visual`、`npm run check:theme` 可单独跑
 - **图文结构**：`check:visual` 输出 16 镜合规表必须全绿；有任何 FAIL，回阶段 4 把整句改成图、把文字卡换成图示组件、给只弹文字的句读补图元，不许放宽门槛蒙混过关
 - 语音基准：凡输出 `[warn] 对齐=停顿` 或 `asr_cache 未命中` 的镜，**必须人工试听**字幕与语音是否错位
 - 画面基准：构建输出若出现 `[warn] 未在 reveal.json 登记语义锚点`，回去补 `reveal.json` 再重跑
@@ -140,7 +149,7 @@ npm run check:visual                  # 16 镜「多图少字」合规表
 
 - `init-project.sh` 只创建空的 `production/cover/`，**不预置任何文件**；若发现其中已有内容且非本项目产出，先清掉再生成。
 - 封面输入以当前封面简报与项目元数据为主，**不自动读取** `source.txt` / `source.md` / `分镜稿.md §04`；简报不足时先追问。只有用户明确要求时，才把这些文件作为补充输入。`scenes/s01.html` 仅 V2 需要。
-- 顺序：确认封面简报 → 按 `title-strategy.md` 生成并选定非问句标题 → 写「内容清单」→ V1 复制骨架并填掉全部 `{{...}}` → V2 现读 S01 首帧结构重绘 → 直接写出 `标题.txt` / `描述.txt` → `npm run check:cover` → headless 目检。
+- 顺序：确认封面简报 → 按 `title-strategy.md` 生成并选定非问句标题 → 写「内容清单」→ 按 `theme.json` 复制骨架（dark 用 `封面v1-dark.svg` / `封面v2-dark.svg`）并填掉全部 `{{...}}` → V2 现读 S01 首帧结构重绘且与视频同主题 → 直接写出 `标题.txt` / `描述.txt` → `npm run check:cover` → `npm run check:theme` → headless 目检。
 - V1、V2、`标题.txt` 必须使用同一标题；`check_cover.py` 会校验非问句、长度与三处一致性。
 - `描述.txt` 默认写“信息型摘要”：核心概念给定义和边界，方法路径给适用条件，避免只列主题词；详见 `cover-spec.md` 的描述生成策略。
 - 默认只出 SVG，不导出 PNG，不渲染视频；`render-cover.mjs` 交付但不执行。

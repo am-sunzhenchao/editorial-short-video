@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <!--
+    封面 V1 · 版式骨架（无内容）
+    用法：cp 到 production/cover/封面v1.svg，按 references/cover-spec.md §4 填掉全部 {{...}}。
+    只保留几何 / 色值 / 字号；所有文字必须替换为本项目「内容清单」里的文案。
+    无页脚：封面底部不放任何页脚文字（项目名 / 平台 / 版式标签都不加）；
+    底部批注框就是最后一行内容，其下方保持留白。
+    深色主题骨架：色板与 themes.json 的 dark 一致。
+    用法：选定 dark 主题后 cp 到 production/cover/封面1.svg，再按 cover-spec.md 填掉 {{...}}。
+    色板：paper #080D1A / card #151E33 / ink #F3F6FC / orange #FF6B4A / sage #9FAEC9 / line #2E3C5A / soft #202B44
+  -->
+  <rect width="1080" height="1440" fill="#080D1A"/>
+
+  <!-- 页眉：{{SERIES}} = 本项目系列名(≤8字)；{{HEADER_RIGHT}} = 受众或系列附注(≤12字) -->
+  <text x="80" y="78" font-family="PingFang SC, sans-serif" font-size="28" font-weight="700" fill="#FF6B4A" letter-spacing="2">{{SERIES}}</text>
+  <text x="1000" y="78" font-family="PingFang SC, sans-serif" font-size="25" fill="#9FAEC9" text-anchor="end" letter-spacing="1">{{HEADER_RIGHT}}</text>
+  <line x1="80" y1="106" x2="1000" y2="106" stroke="#2E3C5A" stroke-width="2"/>
+
+  <!-- 引导小标：{{LEAD}} = 本项目主线一句话(≤20字) -->
+  <text x="80" y="184" font-family="PingFang SC, sans-serif" font-size="30" fill="#9FAEC9" letter-spacing="4">{{LEAD}}</text>
+
+  <!--
+    非问句大标题（两行）：{{TITLE_LINE1}} / {{TITLE_LINE2_A}} + {{TITLE_EM}}(橙色强调词) + {{TITLE_LINE2_B}}
+    三段合起来必须是 ≤16 字陈述句 / 判断句，禁止 ？ / ? 与疑问句式；句末不放问号。
+    强调词用 tspan 保持橙色，其余为 ink 色；字号 98/900。
+  -->
+  <text x="80" y="316" data-cover-title-line="1" font-family="PingFang SC, sans-serif" font-size="98" font-weight="900" fill="#F3F6FC" letter-spacing="-2">{{TITLE_LINE1}}</text>
+  <text x="80" y="432" data-cover-title-line="2" font-family="PingFang SC, sans-serif" font-size="98" font-weight="900" fill="#F3F6FC" letter-spacing="-2">{{TITLE_LINE2_A}}<tspan fill="#FF6B4A">{{TITLE_EM}}</tspan>{{TITLE_LINE2_B}}</text>
+  <rect x="80" y="456" width="352" height="7" fill="#FF6B4A"/>
+  <!-- 副标题：{{DECK}} = 本项目主题补充(≤20字) -->
+  <text x="80" y="514" font-family="PingFang SC, sans-serif" font-size="34" fill="#9FAEC9">{{DECK}}</text>
+
+  <!-- 区块标题：{{BLOCK_HEAD}} = 要点组的统称(≤8字) -->
+  <text x="80" y="584" font-family="PingFang SC, sans-serif" font-size="30" font-weight="700" fill="#FF6B4A" letter-spacing="2">{{BLOCK_HEAD}}</text>
+
+  <!--
+    编号要点槽位：下面 4 个 <g> 是版式槽位，数量按内容清单的要点数(3–5)增删。
+    每槽高 130、垂直步长 146；增删后把底部批注框的 y 同步调整，
+    使批注框与最后一个槽位保持约 38px 间距。
+    {{POINT_n_NUM}} = 序号(01/02/…)；{{POINT_n_TITLE}} = 要点(≤8字)；{{POINT_n_SUB}} = 副标题(≤16字)。
+    全部来自本项目分镜稿 / 内容主线，不得套用任何示例要点。
+  -->
+  <g>
+    <rect x="80" y="604" width="920" height="130" fill="#151E33" stroke="#202B44" stroke-width="2"/>
+    <rect x="80" y="604" width="8" height="130" fill="#FF6B4A"/>
+    <text x="116" y="688" font-family="ui-monospace, monospace" font-size="54" font-weight="700" fill="#FF6B4A">{{POINT_1_NUM}}</text>
+    <text x="226" y="660" font-family="PingFang SC, sans-serif" font-size="44" font-weight="700" fill="#F3F6FC">{{POINT_1_TITLE}}</text>
+    <text x="226" y="708" font-family="PingFang SC, sans-serif" font-size="27" fill="#9FAEC9">{{POINT_1_SUB}}</text>
+  </g>
+  <g>
+    <rect x="80" y="750" width="920" height="130" fill="#151E33" stroke="#202B44" stroke-width="2"/>
+    <rect x="80" y="750" width="8" height="130" fill="#FF6B4A"/>
+    <text x="116" y="834" font-family="ui-monospace, monospace" font-size="54" font-weight="700" fill="#FF6B4A">{{POINT_2_NUM}}</text>
+    <text x="226" y="806" font-family="PingFang SC, sans-serif" font-size="44" font-weight="700" fill="#F3F6FC">{{POINT_2_TITLE}}</text>
+    <text x="226" y="854" font-family="PingFang SC, sans-serif" font-size="27" fill="#9FAEC9">{{POINT_2_SUB}}</text>
+  </g>
+  <g>
+    <rect x="80" y="896" width="920" height="130" fill="#151E33" stroke="#202B44" stroke-width="2"/>
+    <rect x="80" y="896" width="8" height="130" fill="#FF6B4A"/>
+    <text x="116" y="980" font-family="ui-monospace, monospace" font-size="54" font-weight="700" fill="#FF6B4A">{{POINT_3_NUM}}</text>
+    <text x="226" y="952" font-family="PingFang SC, sans-serif" font-size="44" font-weight="700" fill="#F3F6FC">{{POINT_3_TITLE}}</text>
+    <text x="226" y="1000" font-family="PingFang SC, sans-serif" font-size="27" fill="#9FAEC9">{{POINT_3_SUB}}</text>
+  </g>
+  <g>
+    <rect x="80" y="1042" width="920" height="130" fill="#151E33" stroke="#202B44" stroke-width="2"/>
+    <rect x="80" y="1042" width="8" height="130" fill="#FF6B4A"/>
+    <text x="116" y="1126" font-family="ui-monospace, monospace" font-size="54" font-weight="700" fill="#FF6B4A">{{POINT_4_NUM}}</text>
+    <text x="226" y="1098" font-family="PingFang SC, sans-serif" font-size="44" font-weight="700" fill="#F3F6FC">{{POINT_4_TITLE}}</text>
+    <text x="226" y="1146" font-family="PingFang SC, sans-serif" font-size="27" fill="#9FAEC9">{{POINT_4_SUB}}</text>
+  </g>
+
+  <!-- 底部批注框：{{ANNOTATION_LABEL}}(≤6字) / {{ANNOTATION_TEXT}} = 全片一句收束(≤14字) -->
+  <rect x="80" y="1210" width="920" height="96" fill="#151E33" stroke="#FF6B4A" stroke-width="3"/>
+  <rect x="80" y="1210" width="8" height="96" fill="#FF6B4A"/>
+  <text x="116" y="1250" font-family="PingFang SC, sans-serif" font-size="24" font-weight="700" fill="#FF6B4A" letter-spacing="2">{{ANNOTATION_LABEL}}</text>
+  <text x="116" y="1292" font-family="PingFang SC, sans-serif" font-size="42" font-weight="700" fill="#F3F6FC">{{ANNOTATION_TEXT}}</text>
+
+  <!-- 无页脚：底部批注框下方留白，不放任何页脚文字 -->
+</svg>

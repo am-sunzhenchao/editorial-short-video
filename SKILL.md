@@ -41,13 +41,14 @@ token 的主要消耗点，按大小排序：
 - 配音 **ChatTTS `gentle_female`**，`speaker_file = 3_gentle_female_v2.txt`
 - **`manual_seed = 42`**、**显式 `prompt = ""`**（缺一会导致音色漂移或语速变慢，见 `references/voice-chattts.md`）
 - `tailSeconds = 0.1`：场景时长 = 实测语音时长 + 0.1，语音之间无缝
-- 视觉语言以 `references/visual-language.md` 为准（暖白 / 森林绿 / 橙批注 / 鼠尾草 / 书脊黄，禁粒子发光，底部 250px 安全区）
+- 视觉语言以 `references/visual-language.md` 为准；主题只能是 `warm`（暖白纸面）或 `dark`（深色科技，取自用户成片），两者共用同一套 CSS 变量与图示组件。禁粒子发光，底部 250px 安全区
 - **封面文案来自当前封面简报与项目元数据**：标题必须是非问句陈述句 / 判断句，生成方法见 `references/title-strategy.md`，版式与约束见 `references/cover-spec.md`；封面阶段不自动读取 `source.txt` / `source.md` / `分镜稿.md §04`
 - **音 / 字 / 画三层各有独立基准**：音轨 ASR 词级时间戳 → `align.json` 句读边界 → `reveal.json` 画面锚点；禁止互相自证（见 `references/hyperframes-contract.md §9`）
 - **分镜稿只写 Markdown（`.md`）**：新项目不得生成 HTML 分镜稿；HTML 仅用于后续 HyperFrames 工程。旧项目只有用户明确要求时才转换
 - **大段落必须连贯**：先写“问题/因果/时间”主线，再写每段继承物与交给物；禁止主题跳变、突然换人物或对象、阶段倒退、重复开场/总结、未回答的问题被丢弃。每镜必须写“衔接”，段落交接不能用“过渡一下”代替
 - **多图少字（唯一核心验收项）**：分镜主体必须用图表达，文字只做标签。用 `viz_blocks.py` 的 5 类图示组件生成画面，完整解释交给旁白与单行字幕。`check_visual.py` 硬门禁全绿才算完成，具体判据见 §2.1
-- **不是验收项，不要为它们返工**：颜色/色板/profile、光晕呼吸、粒子漂移、节点球旋转、整图呼吸、全局帧差。「语音没到内容不出现」靠内容图元按句读构建（`data-step` + `injectContentViz()`），不靠环境动效补画面
+- **主题是开工前的一次性选择，不是质量验收项**：先出暖白/深色两份分镜预览让用户二选一，选定后写 `theme.json`；之后不因个人偏好来回换色。`check_theme.py` 只检查页面与封面 V2 是否和选定主题一致，不评价主题好坏
+- **不是验收项，不要为它们返工**：光晕呼吸、粒子漂移、节点球旋转、整图呼吸、全局帧差。「语音没到内容不出现」靠内容图元按句读构建（`data-step` + `injectContentViz()`），不靠环境动效补画面
 - **画面右上角留空**：每镜页眉只保留左上角阶段标签，右侧不得出现系列名、受众、附注或任何常驻内容；封面页眉规则不受此约束
 - **不启动静态检查服务**：不得为预览、截图或校验自行启动 `python -m http.server`、静态站点服务，也不得用 curl 探测本地端口。交付现有 `index.html` / `review.html` 文件或用户明确要求的官方预览命令即可；这不等于省略脚本与无头浏览器校验
 - **用户手改内容优先级最高**：用户说“我修改了某文件，基于最新内容改”时，先读取该文件并备份；只做定点补丁，禁止运行 `build_index.py` / `build_scenes.py` 整页重建，禁止用旧模板、旧备份或分片覆盖用户原页。改前确认 S05 之外等无关区域未变化
@@ -75,18 +76,31 @@ token 的主要消耗点，按大小排序：
 
 数值门槛只拦「文字太多、图太少」，拦不住「图不知所云」；**最终仍需逐镜一帧目检：遮住字幕，这镜能不能靠图看懂**。
 
+## 2.2 主题契约（用户二选一，脚本只守一致性）
+
+```
+python3 preview_themes.py --scenes 3      # 生成 previews/theme-warm.html + theme-dark.html
+python3 preview_themes.py --choose dark   # 用户选定后写 production/theme.json
+python3 build_scenes.py --theme dark      # 也可直接指定；会同步写 theme.json
+```
+
+- `themes.json` 是唯一色板来源：`warm` = 暖白纸面，`dark` = 从用户深色成片 `index.html` 提取的 `--paper/#080D1A`、`--ink/#F3F6FC`、`--orange/#FF6B4A` 等。
+- `index.base.tpl` 只保留主题占位符；`viz_blocks.py` 全部用 `var(--...)`，不需要为深色另写一套图示。
+- 封面 V2 必须与首帧/视频同主题：选 `dark` 时复制 `assets/封面v2-dark.svg` 骨架；V1 可换 `封面v1-dark.svg` 保持视觉统一。
+- `check_theme.py`（`npm run check:theme`）只校验 `data-theme`、CSS 变量与封面 V2 底色是否一致；主题本身好坏由用户预览决定，不是质量门禁。
+
 ## 3. 工作流（六阶段 + 门禁）
 
 > 完整细节与每阶段交付物见 `references/workflow.md`。
 
 | 阶段 | 产出 | 门禁 |
 |---|---|---|
-| **0 素材** | `source.txt` + PNG + 确认固定约束 | — |
+| **0 素材** | `source.txt` + PNG + 确认固定约束；`preview_themes.py` 出暖白/深色两份分镜预览，由用户选定主题 | **主题必须 review** |
 | **1 分镜稿** | `分镜稿.md`：§03 段落衔接表；§04 每镜 4 行（旁白 / 分镜内容 / 动效 / 素材）+「视觉」图示字段 + 估时 + 衔接；§05 连读稿逐字同步；`story_parser.py` 校验通过 | **必须 review** |
 | **2 前三镜试片** | S01–S03 动效 + 配音 + 字幕，不渲染 | **必须 review** |
 | **3 全片配音** | `build_voice.py` 一次批量生成全部 MP3 + `voice_timings.json` | — |
 | **4 全片动效** | `build_index.py` 调 `viz_blocks.py` 生成 5 类图示分片（内容图元按 `data-step` 锚定句读）→ `build_scenes.py` 拼装 `index.html` | — |
-| **5 校验** | `npm run check`（结构 / 时间 / 音画同步 / 语音基准 / **图文结构硬门禁**）＋ `check:visual` 合规表 ＋ lint / validate；**无 MP4** | **必须 review** |
+| **5 校验** | `npm run check`（结构 / 时间 / 音画同步 / 语音基准 / **图文结构硬门禁** / 主题一致性）＋ `check:visual` 合规表 ＋ lint / validate；**无 MP4** | **必须 review** |
 | **6 cover（按需）** | 按 `references/title-strategy.md` 选择非问句标题，再按 `references/cover-spec.md` 从封面简报 / 项目元数据产出 `cover/` 下 V1+V2 SVG + 标题.txt + 细节型描述.txt | 仅明确要求时 |
 | **7 渲染** | MP4 | **需用户明确批准** |
 
@@ -132,8 +146,9 @@ cd production && npm run lint && npm run validate
 ```bash
 python3 production/story_parser.py 分镜稿.md   # Markdown 结构 / 旁白同步 / 衔接 /「视觉」图示字段
 cd production
-npm run check                # 构建 + 结构 + 时间字面量 + 音画同步 + 语音基准 + 图文结构
+npm run check                # 构建 + 结构 + 时间字面量 + 音画同步 + 语音基准 + 图文结构 + 主题一致性
 npm run check:visual         # 16 镜「多图少字」合规表（硬门禁，全绿才可交付）
+npm run check:theme          # 主题一致性：data-theme / CSS 变量 / 封面 V2 底色
 npm run check:av             # 单独跑语音基准：ASR 词级时间戳反查句读边界
 npm run check:cover          # 封面自检：残留占位符 / 尺寸 / 非问句标题 / 三处标题一致 / 描述 / PNG（cover/ 为空时跳过）
 npm run lint                 # 0 error 即可；「拆子合成」是 Studio 编辑建议，可忽略
@@ -165,7 +180,7 @@ cd production && npm run dev     # http://localhost:3002/#project/production
 | `assets/index.base.tpl` | 骨架：CSS、`<!--SCENES-->` 占位、GSAP 核心、`splitCaptions()`、`captions()`、`T()`、**`injectContentViz()`（内容图元按句读构建、锚点前 opacity:0）** | **否**（复制即用） |
 | `assets/scenes/s01–s03.html/.js` | 前三镜**图示镜样例**（`viz_blocks` SVG + `data-step`；`.js` 只排字幕） | **替换为你的分镜**；仍必须保留图示结构 |
 | `assets/build_align.py` | 句读切分 + ASR 词级对齐（`asr_cache.json` 缓存）/ 停顿兜底 → `align.json` 与字幕区；覆盖率 <90% 判截断 | 否（可读 `em.json` 调强调词） |
-| `assets/build_scenes.py` | 骨架 + 分片 → `index.html`；时间轴/CLAUSE/音频注入 + 结构不变量校验 | 否 |
+| `assets/build_scenes.py` | 骨架 + 分片 → `index.html`；时间轴/CLAUSE/音频注入 + 结构不变量校验；`--theme warm\|dark` 覆盖选择并写 `theme.json` | 否 |
 | `assets/check_structure.py` | 运行时几何：镜 rect、字幕容器、游离字幕、字幕区安全位 | 否 |
 | `assets/check_timing.py` | 拦截动画时间字面量与 `tl.set` 初始隐藏 | 否 |
 | `assets/check_sync.py` | 字幕排程 + 采样 + **画面可见状态** + 动画激活窗口校验 | 否 |
@@ -179,9 +194,12 @@ cd production && npm run dev     # http://localhost:3002/#project/production
 | `assets/build_index.py` | 生成 S04+ 分镜分片（**默认调 `viz_blocks` 图示组件**）+ 登记同步锚点 + timeline/README；图示镜自动去掉 deck/foot-line 两层文字 | **只改 `S = [...]` 数据区**；镜数由 `jobs.json` 推导 |
 | `assets/viz_blocks.py` | 5 类参数化 SVG 图示组件（flow / compare / structure / quantity / state），只收短标签与数字，整句报错；每个 `data-step` 自检至少 1 个图元 | 否（复制即用） |
 | `assets/check_visual.py` | **图文结构硬门禁**：静态解析 16 镜，输出图元/文字/长句/纯文字卡/句读绑定合规表，失败退出码 1 | 否（复制即用）；`--prod` 可只读检查其它工程 |
-| `assets/package.json` / `hyperframes.json` | 工程配置；`check` 末位含 `check_visual.py`，另有 `check:visual` 单独入口 | 否 |
+| `assets/themes.json` / `theme.py` | 暖白 / 深色两套 CSS 变量色板 + 注入与选择逻辑；深色取自用户成片 | 否（用户只在预览后选主题） |
+| `assets/preview_themes.py` | 一次生成暖白/深色两份静态分镜预览；`--choose` 写 `theme.json` | 否 |
+| `assets/check_theme.py` | 主题一致性门禁：`data-theme`、CSS 变量、封面 V2 底色 | 否（复制即用） |
+| `assets/package.json` / `hyperframes.json` | 工程配置；`check` 末位含 `check_visual.py` + `check_theme.py`，另有 `check:visual` / `check:theme` 单独入口 | 否 |
 | `assets/vendor/gsap.min.js` | 本地 GSAP，预览不依赖 CDN | 否 |
-| `assets/封面v1.svg` / `封面v2.svg` | 封面**版式骨架**：仅几何 / 色板 / 字号，文本全为 `{{...}}` 占位符；标题行带 `data-cover-title-line` 供一致性校验 | 否（阶段 6 复制后填占位符） |
+| `assets/封面v1.svg` / `封面v2.svg`（及 `*-dark.svg`） | 封面**版式骨架**：仅几何 / 色板 / 字号，文本全为 `{{...}}` 占位符；深色主题复制 `*-dark.svg`，标题行带 `data-cover-title-line` 供一致性校验 | 否（阶段 6 按主题复制后填占位符） |
 | `assets/标题.txt` / `描述.txt` | 纯**格式说明**（非模板，不要复制进 `cover/`） | 否（阶段 6 直接写出） |
 | `assets/render-cover.mjs` | 项目内 PNG 导出薄封装（纯工具，无内容），调用 skill 级共享渲染器；项目无需安装依赖 | 否（阶段 6 复制；用户明确要求 PNG 时才执行） |
 | `tools/cover-render/` | 唯一一处 `@resvg/resvg-js` 安装位置，含共享 `render-cover.mjs` | 否（全项目共用一次安装） |
