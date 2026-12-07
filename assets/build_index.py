@@ -14,6 +14,8 @@ import json
 import html
 import shutil
 
+import viz_blocks  # 参数化 SVG 图示组件库（多图少字的唯一实现入口）
+
 # 所有路径从脚本自身位置推导；复制整个 assets/ 到新项目 production/ 后即可直接运行。
 PROD = os.path.dirname(os.path.abspath(__file__))
 ROOTDIR = os.path.dirname(PROD)
@@ -53,6 +55,10 @@ def render_block(b):
     t = b["type"]
     rev = " gx-rev" if b.get("rev", True) else ""
     fx = ' data-fx="%s"' % b["fx"] if b.get("fx") else ""
+    # 图示组件：新项目默认走这条路径。只接受短标签与数字，长句在 viz_blocks 里直接报错。
+    # 旧的 gx-* 文字卡只为历史工程保留，新分镜不得再用。
+    if t in viz_blocks.KINDS:
+        return viz_blocks.build(t, **b.get("params", {}))
     if t == "banner":
         cls = "gx-banner" + (" soft" if b.get("soft") else "")
         return '<div class="%s%s"%s>%s</div>' % (cls, rev, fx, b["html"])
@@ -112,187 +118,85 @@ def render_blocks(blocks):
     return "\n      ".join(render_block(b) for b in blocks)
 
 
-# ---------------------------------------------------------------- 14 镜数据
+# ---------------------------------------------------------------- 分镜数据
+# 新项目请优先使用图示组件（viz_blocks），不要用 gx-* 文字卡堆成 PPT。
+# 每镜 blocks 只放 1 个主视觉图示，例如：
+#   dict(id="S04", head="一 / 04 · 价格幻觉", title="5% 与 40%",
+#        em=["5%", "40%"], blocks=[
+#          dict(type="compare", params=dict(
+#              left="5%", right="40%", left_label="AI 说", right_label="实际扣",
+#              stamp="赔了钱"))])
+# 可用类型：flow / compare / structure / quantity / state；
+# 参数只收短标签（<=8 汉字）与数字，整句会在 viz_blocks.build() 直接报错。
+# 生成后必须跑 `python3 check_visual.py`，不达标不得进入 review。
+# ---------------------------------------------------------------- 历史示例数据
+# ---------------------------------------------------------------- 图示示例数据
+# 这是「多图少字」的可运行范例，不是可直接交付的成片内容。
+# 新项目请按分镜稿 §04「视觉」字段替换 S = [...]，每镜只放 1 个主视觉图示。
+# 参数只收短标签（<=8 汉字）与数字，整句会被 viz_blocks.build() 直接拒绝。
+# ----------------------------------------------------------------
 A = 'class="accent"'
 S = [
-    dict(id="S04", head="一 / 04 · 规则时代", title="几万条规则，<br>还是<span %s>不够</span>。" % A,
-         deck="规则越写越多，真实语句却总在规则之外", foot="第一代，就这样被卡住了",
-         em=["几万条", "ALPAC"],
-         blocks=[
-             blk("banner", html="覆盖真实语句的一小部分 → 规则就得写上<strong>几万条</strong>"),
-             blk("doc", head="规则清单 / REWRITE RULES", sub="示意", rows=[
-                 dict(n="01", html="1,000 条 → <strong>数万条</strong>"),
-                 dict(n="02", html="规则之间<span %s>彼此冲突</span>" % A),
-                 dict(n="03", html="词义跟着上下文和常识走")]),
-             blk("grid", cols=2, cells=[
-                 dict(eyebrow="1966 · ALPAC", title="报告", sub="判定机器翻译投入产出不划算，经费骤减"),
-                 dict(eyebrow="页边批注", title="常识：列不完", sub="规则写不完，也列不全")]),
-             blk("callout", html="一叠纸被轻轻抽出画面 · 交棒给第二章", fx="box")]),
+    dict(id="S04", head="一 / 04 · 规则时代", title="规则<span %s>写不完</span>" % A,
+         em=["几万条", "ALPAC"], blocks=[dict(type="compare", params=dict(
+             left="几万条", right="仍会漏", left_label="手写规则", right_label="真实语句",
+             stamp="列不完"))]),
 
-    dict(id="S05", head="二 / 05 · 统计时代", title="不问对错，<br>只问<span %s>概率</span>。" % A,
-         deck="从判定合规，改问一句话出现的概率有多大", foot="一句话，出现概率有多大",
-         em=["概率", "熵"],
-         blocks=[
-             blk("banner", html="旧：合不合规矩　→　新：<strong>出现概率有多大</strong>"),
-             blk("doc", head="概率表 / CANDIDATES", sub="1948 · 香农 · 字符的概率分布", rows=[
-                 dict(n="A", html="候选句 甲 …… 0.12"),
-                 dict(n="B", html="候选句 乙 …… <strong>0.61</strong>", hi=True),
-                 dict(n="C", html="候选句 丙 …… 0.27")]),
-             blk("grid", cols=2, cells=[
-                 dict(eyebrow="猜字游戏", title="遮住后面的字", sub="逐个猜，估出英文每字符约 0.6 ~ 1.3 比特"),
-                 dict(eyebrow="平均信息量", title="熵", sub="把语言看成字符的概率分布")])]),
+    dict(id="S05", head="二 / 05 · 统计时代", title="不问对错<span %s>问概率</span>" % A,
+         em=["概率", "熵"], blocks=[dict(type="compare", params=dict(
+             left="对错", right="概率", left_label="旧问法", right_label="新问法",
+             stamp="香农"))]),
 
-    dict(id="S06", head="二 / 06 · 统计时代", title="数出来的规则，<br><span %s>赢了</span>手写的。" % A,
-         deck="比较候选序列的概率，取最大的一个", foot="取概率最大的那个",
-         em=["取最大", "手写"],
-         blocks=[
-             blk("banner", html="核心做法：比较候选序列的概率 → <strong>取最大的一个</strong>"),
-             blk("timeline", cells=[
-                 dict(year="1948", title="香农", sub="语言的概率分布"),
-                 dict(year="1970s", title="IBM · 贾里尼克", sub="做进真实语音识别系统"),
-                 dict(year="1980s", title="统计机器翻译", sub="从语料里数规律"),
-                 dict(year="1990s", title="语料 + 算力", sub="统计规则 <strong>&gt; 手写规则</strong>")]),
-             blk("grid", cols=3, cells=[
-                 dict(eyebrow="01", title="噪声信道", sub="经典框架"),
-                 dict(eyebrow="02", title="隐马尔可夫", sub="序列建模"),
-                 dict(eyebrow="03", title="n-gram", sub="词组合概率")]),
-             blk("callout", html="从语料中统计得到的规则，已优于语言学家手工总结的规则集合")]),
+    dict(id="S06", head="二 / 06 · 统计时代", title="数出来的<span %s>赢了</span>" % A,
+         em=["取最大", "手写"], blocks=[dict(type="quantity", params=dict(
+             bars=[("手写", 35), ("统计", 85)], unit="胜出"))]),
 
-    dict(id="S07", head="二 / 07 · 统计时代", title="只记得住，<br><span %s>前面几个词</span>。" % A,
-         deck="窗口之外的呼应，统计模型够不着", foot="第二代，也撞到了天花板",
-         em=["数据稀疏", "天花板"],
-         blocks=[
-             blk("banner", soft=True, html="「今天　天气　很好　……　所以　昨天　那件事」"),
-             blk("doc", head="上下文窗口 / n = 3", sub="实线框内可见 · 虚线框已淡出", rows=[
-                 dict(n="①", html="今天 · 天气 · 很好　<span %s>实线框</span>" % A),
-                 dict(n="②", html="所以 · 昨天 · 那件事　虚线淡出")]),
-             blk("list", items=[
-                 dict(n="①", html="只能参考前面几个词，隔得远的呼应抓不住"),
-                 dict(n="②", html="只有共现次数，近义词互不相干"),
-                 dict(n="③", html="没见过的搭配 → <strong>数据稀疏</strong>、素材覆盖不全")]),
-             blk("callout", html="卡片抽出画面 · 交棒给第三章", fx="box")]),
+    dict(id="S07", head="二 / 07 · 统计时代", title="只记得<span %s>几个词</span>" % A,
+         em=["数据稀疏", "天花板"], blocks=[dict(type="structure", params=dict(
+             layers=["可见窗口", "远处呼应"], chips=["n=3", "够不着"]))]),
 
-    dict(id="S08", head="三 / 08 · 神经网络", title="每个词，<br>变成<span %s>一组数字</span>。" % A,
-         deck="2003 年 Bengio 等人：给每个词一组数字，叫向量", foot="意思相近，向量就挨得近",
-         em=["向量", "距离"],
-         blocks=[
-             blk("banner", html="旧：一个词一个概率　→　新：<strong>一个词一组数字（向量）</strong>"),
-             blk("chart", dots=[
-                 dict(x=.85, y=.72, label="猫", val="0.85, 0.72"),
-                 dict(x=.83, y=.70, label="猫咪", val="0.83, 0.70"),
-                 dict(x=.81, y=.20, label="狗", val="0.81, 0.20"),
-                 dict(x=.10, y=.05, label="汽车", val="0.10, 0.05")],
-                 note="二维向量空间 · 猫 ≈ 猫咪，<span %s>距离≈0</span>" % A),
-             blk("grid", cols=2, cells=[
-                 dict(eyebrow="相近", title="猫 / 猫咪", sub="坐标几乎贴在一起"),
-                 dict(eyebrow="更远", title="狗 / 汽车", sub="意思越远，距离越大")])]),
+    dict(id="S08", head="三 / 08 · 神经网络", title="每个词<span %s>一组数字</span>" % A,
+         em=["向量", "距离"], blocks=[dict(type="state", params=dict(
+             states=["猫", "猫咪", "狗", "汽车"], loop_label="距离"))]),
 
-    dict(id="S09", head="三 / 09 · 神经网络", title="没见过，<br>也能<span %s>推出来</span>。" % A,
-         deck="向量知道近义，规律可以迁移", foot="规律，可以借给近义词",
-         em=["近义词", "猫咪 吃鱼"],
-         blocks=[
-             blk("tag", html="数据稀疏，被缓解"),
-             blk("compare",
-                 left=dict(label="统计模型 · 查表", html="猫 吃鱼　✓<br><span class='bad'>猫咪 吃鱼　✗ 概率≈0</span>"),
-                 right=dict(label="向量 · 迁移", html="参考「猫 吃鱼」<br><span class='good'>推断「猫咪 吃鱼」✓ 合理句子</span>")),
-             blk("banner", soft=True, html="词，第一次有了「<strong>意思近不近</strong>」这回事"),
-             blk("callout", html="没见过的搭配，也能借近义词的规律推出来")]),
+    dict(id="S09", head="三 / 09 · 神经网络", title="没见过<span %s>也能推</span>" % A,
+         em=["近义词", "迁移"], blocks=[dict(type="compare", params=dict(
+             left="查表", right="迁移", left_label="统计模型", right_label="向量",
+             stamp="能推"))]),
 
-    dict(id="S10", head="三 / 10 · 神经网络", title="目标没变，<br><span %s>方法换了</span>。" % A,
-         deck="变的只是实现方式，不是要解决的问题", foot="变的只是实现方式",
-         em=["猜下一个词", "查表"],
-         blocks=[
-             blk("timeline", cells=[
-                 dict(year="2013", title="word2vec", sub="词向量得以普及"),
-                 dict(year="2015", title="注意力机制", sub="解开「整句压成单一向量」的瓶颈")]),
-             blk("banner", soft=True, html="预先存储词组合概率、直接查表取值　→　<strong>可学习的神经网络函数</strong>"),
-             blk("banner", html="不变目标：<strong>给定前文，猜下一个词</strong>", fx="box"),
-             blk("note", html="这一行会在结尾 S17 再次回扣")]),
+    dict(id="S10", head="三 / 10 · 神经网络", title="目标没变<span %s>方法换了</span>" % A,
+         em=["猜下个词", "查表"], blocks=[dict(type="flow", params=dict(
+             nodes=["查表", "n-gram", "神经网", "猜下个词"], caption="目标不变"))]),
 
-    dict(id="S11", head="三 / 11 · 神经网络", title="必须排队算，<br>就<span %s>快不起来</span>。" % A,
-         deck="RNN 得按词的顺序一个一个算", foot="天花板卡在顺序上",
-         em=["顺序", "衰减"],
-         blocks=[
-             blk("banner", html="RNN · 循环神经网络　<span %s>串行计算</span>" % A),
-             blk("chain", words=["今", "天", "天", "气", "很", "好", "…"]),
-             blk("grid", cols=2, cells=[
-                 dict(eyebrow="旁注", title="数据 / 算力 ↑", sub="仍在涨，却被顺序链条牢牢限制"),
-                 dict(eyebrow="信号", title="修正信号衰减", sub="长句里层层衰减，远距离关联学不会")]),
-             blk("callout", html="整条链停住 · 抽出画面（交棒）", fx="box")]),
+    dict(id="S11", head="三 / 11 · 神经网络", title="必须排队<span %s>快不起来</span>" % A,
+         em=["排队", "天花板"], blocks=[dict(type="flow", params=dict(
+             nodes=["词一", "词二", "词三", "词四"], caption="必须排队"))]),
 
-    dict(id="S12", head="四 / 12 · 预训练大模型", title="一句话，<br>可以<span %s>同时算</span>。" % A,
-         deck="2017 年，自注意力取代循环", foot="并行一打开，规模就能一直涨",
-         em=["并行", "自注意力"],
-         blocks=[
-             blk("doc", head="Attention Is All You Need", sub="2017 · 谷歌大脑 · 仅示意", rows=[
-                 dict(n="01", html="用<strong>自注意力</strong>取代 RNN / LSTM"),
-                 dict(n="02", html="一句话里的词可以<span %s>同时算</span>" % A)]),
-             blk("chain", parallel=True, words=["今", "天", "天", "气", "很", "好", "…"]),
-             blk("grid", cols=2, cells=[
-                 dict(eyebrow="取代", title="RNN / LSTM", sub="顺序计算，必须排队"),
-                 dict(eyebrow="换成", title="自注意力 → 并行", sub="训练吃得下大规模算力")])]),
+    dict(id="S12", head="四 / 12 · 预训练大模型", title="一句话<span %s>同时算</span>" % A,
+         em=["注意力", "并行"], blocks=[dict(type="state", params=dict(
+             states=["词一", "词二", "词三", "并行"], loop_label="注意力"))]),
 
-    dict(id="S13", head="四 / 13 · 预训练大模型", title="先海量预习，<br>再<span %s>针对任务微调</span>。" % A,
-         deck="第一条主线：自监督预训练", foot="参数、数据、算力同步涨，误差按幂律下降",
-         em=["预训练", "幂律"],
-         blocks=[
-             blk("timeline", cells=[
-                 dict(year="2018", title="GPT-1 / BERT", sub="海量预习 → 任务微调"),
-                 dict(year="2019", title="GPT-2", sub="显出零样本能力"),
-                 dict(year="2020", title="GPT-3", sub="上下文学习，对话里现学现用"),
-                 dict(year="规模定律", title="幂律", sub="误差稳定下降")]),
-             blk("grid", cols=2, cells=[
-                 dict(eyebrow="全称", title="GPT", sub="生成式预训练 Transformer"),
-                 dict(eyebrow="规模定律", title="同步增长", sub="参数 · 数据 · 算力一起涨")]),
-             blk("banner", html="误差按<strong>幂律</strong>稳定下降", fx="box")]),
+    dict(id="S13", head="四 / 13 · 预训练大模型", title="先预习<span %s>再微调</span>" % A,
+         em=["预训练", "微调"], blocks=[dict(type="structure", params=dict(
+             layers=["海量预习", "任务微调"], chips=["预训练", "微调"]))]),
 
-    dict(id="S14", head="四 / 14 · 预训练大模型", title="对齐之后，<br>才<span %s>走进大众视野</span>。" % A,
-         deck="第二条主线：学会听人话", foot="同年 11 月，ChatGPT 上线",
-         em=["对齐", "ChatGPT"],
-         blocks=[
-             blk("timeline", cells=[
-                 dict(year="2022", title="InstructGPT", sub="监督微调 + RLHF 人类反馈强化学习"),
-                 dict(year="2022.11", title="ChatGPT", sub="生成式 AI 真正走进大众视野")]),
-             blk("grid", cols=2, cells=[
-                 dict(eyebrow="方法 01", title="监督微调", sub="照指令、贴偏好"),
-                 dict(eyebrow="方法 02", title="RLHF", sub="用人类反馈做对齐")]),
-             blk("banner", html="实验里：<strong>对齐过的小模型</strong> 评价高过没对齐的大模型", fx="box")]),
+    dict(id="S14", head="四 / 14 · 预训练大模型", title="对齐之后<span %s>才上线</span>" % A,
+         em=["对齐", "RLHF"], blocks=[dict(type="flow", params=dict(
+             nodes=["预训练", "对齐", "RLHF", "上线"]))]),
 
-    dict(id="S15", head="四 / 15 · 预训练大模型", title="2023，2024，<br><span %s>还在长</span>。" % A,
-         deck="四次换思路，到这里收尾", foot="四次换思路，到这里收尾",
-         em=["推理模型", "收尾"],
-         blocks=[
-             blk("timeline", cells=[
-                 dict(year="2023", title="多模态 / 工具", sub="多模态输入和工具调用陆续接入"),
-                 dict(year="2024", title="推理模型", sub="擅长多步推导")]),
-             blk("note", html="末端留一段空白虚线 —— 不填满，不收死"),
-             blk("banner", soft=True, html="四次换思路：<strong>人写规则 → 数概率 → 变向量 → 并行架构与预训练</strong>")]),
+    dict(id="S15", head="四 / 15 · 预训练大模型", title="规模<span %s>还在长</span>" % A,
+         em=["2023", "2024"], blocks=[dict(type="quantity", params=dict(
+             bars=[("2022", 20), ("2023", 60), ("2024", 95)], unit="规模"))]),
 
-    dict(id="S16", head="五 / 16 · 澄清", title="常见的层级图，<br>只是<span %s>简化</span>。" % A,
-         deck="按技术依赖画的图，不是严格的集合定义", foot="交叉关系，不是包含关系",
-         em=["交叉", "Large"],
-         blocks=[
-             blk("image", src="./assets/AI包含关系.png", alt="AI 包含关系图",
-                 cap="原图 · AI 包含关系（740 × 930）"),
-             blk("callout", html="橙色批注 → 生成式 AI 被画在深度学习之内：<strong>按技术依赖的简化，不是集合定义</strong>"),
-             blk("banner", soft=True, html="生成式 AI 按「能不能生成新内容」界定 · 深度学习按方法界定 → 两者<strong>交叉</strong>"),
-             blk("banner", html="LLM 只是处理文本的一支 · <strong>Large 指参数与数据规模</strong>，不是上下文长度")]),
+    dict(id="S16", head="五 / 16 · 澄清", title="层级图<span %s>只是简化</span>" % A,
+         em=["简化", "层级"], blocks=[dict(type="compare", params=dict(
+             left="三层", right="多层", left_label="常见图", right_label="实际",
+             stamp="简化"))]),
 
-    dict(id="S17", head="五 / 17 · 收束", title="变的很多，<br>不变的<span %s>只有一个</span>。" % A,
-         deck="从图灵 1950 到今天，仍没有定论", foot="从图灵 1950 到今天，仍没有定论",
-         em=["猜下一个词", "没有定论"],
-         blocks=[
-             blk("doc", head="四代 · 收拢成一行", sub="回扣 S01 书单页", rows=[
-                 dict(n="01", html="人写规则　→　机器数概率"),
-                 dict(n="02", html="神经网络把语义变成向量"),
-                 dict(n="03", html="能并行的架构 + 预训练，推到极致")]),
-             blk("banner", html="不变的只有一件事：<strong>给定前文 → 猜下一个词</strong>", fx="box"),
-             blk("list", items=[
-                 dict(n="—", html="流畅，却会编造事实"),
-                 dict(n="—", html="知识停留在训练那一刻")]),
-             blk("callout", html="按概率预测，算不算真的理解？<strong>至今没有定论</strong>")]),
+    dict(id="S17", head="五 / 17 · 收束", title="变的很多<span %s>一个不变</span>" % A,
+         em=["猜下个词", "不变"], blocks=[dict(type="state", params=dict(
+             states=["规则", "统计", "神经", "大模型"], loop_label="猜下个词"))]),
 ]
-assert len(S) >= 1, "S 列表（每镜动效数据）不能为空"
 
 
 def render_section(d):
@@ -301,20 +205,26 @@ def render_section(d):
         raise SystemExit("[error] %s 没有对应音轨，先跑 build_voice.py 再生成分镜" % d["id"])
     # switch=True：该镜启用焦点切换（同句读一组亮、上一组淡出），缺省为累加式点亮
     sw = ' data-reveal-switch="1"' if d.get("switch") else ''
-    return """<section id="%s" class="scene clip gx" data-track-index="0"%s>
+    # 图示镜：去掉 deck 与 foot-line 两层文字，只留页眉 + 短标题 + 图内短标签。
+    # 完整解释交给旁白与单行字幕；这是「文字从 4 层压到 2 层」的落地点。
+    is_viz = any(b["type"] in viz_blocks.KINDS for b in d["blocks"])
+    cls = "scene clip gx" + (" viz-scene" if is_viz else "")
+    focus_cls = "focus viz-focus" if is_viz else "focus"
+    deck = "" if is_viz else '    <div class="deck">%s</div>\n' % d.get("deck", "")
+    foot = "" if is_viz else '    <div class="foot-line">%s</div>\n' % d.get("foot", "")
+    return """<section id="%s" class="%s" data-track-index="0"%s>
     <div class="scene-head"><span><b>%s</b></span></div>
     <h1>%s</h1>
-    <div class="deck">%s</div>
-    <div class="focus">
+%s    <div class="%s">
       %s
     </div>
-    <div class="foot-line">%s</div>
-    <div class="captions">
+%s    <div class="captions">
       <!--CAPTIONS:BEGIN-->
       <!--CAPTIONS:END-->
     </div>
-  </section>""" % (sid, sw, d["head"], d["title"], d["deck"],
-                   render_blocks(d["blocks"]), d["foot"])
+  </section>""" % (sid, cls, sw, d["head"], d["title"], deck, focus_cls,
+                   render_blocks(d["blocks"]), foot)
+
 
 # ---------------------------------------------------------------- 生成分镜分片
 # 每个 S 条目写成 scenes/sNN.html；时间轴、CLAUSE、字幕与拼装统一由 build_scenes.py 完成
@@ -328,11 +238,13 @@ REVEAL = {k: v for k, v in REVEAL_RAW.items()
           if re.fullmatch(r"s\d{2}", k) and isinstance(v, list)}
 sync_map = {}
 unanchored = []
+viz_keys = []
 for d in S:
     frag = render_section(d)
     key = d["id"].lower()
     path = os.path.join(PROD, "scenes", key + ".html")
     open(path, "w", encoding="utf-8").write(frag)
+    is_viz = 'class="viz"' in frag
     n_rev = frag.count("gx-rev")
     n_clause = len([p for p in re.split(r"(?<=[，。；：！？])", re.sub(r"\s+", "", DISPLAY[d["id"]])) if p.strip()])
     # span 必须与 index.base.tpl 的 Math.max(B.length - 1, 1) 一致：
@@ -341,6 +253,31 @@ for d in S:
     # 又因句读窗口首尾相接、激活时刻恰好落在下一窗口起点（容差 0.06 内），
     # check_sync 断言 3 全绿 —— 这正是「语音/字幕到 B、画面仍是 A」的机制性根因。
     span = max(n_clause, 1)
+
+    if is_viz:
+        # 图示镜不走 .gx-rev / reveal.json：内容图元按 data-step 由
+        # index.base.tpl 的 injectContentViz() 绑定到句读。这里把同一组
+        # (元素, 句读) 登记进 sync_expect.json，交给 check_sync.py 在运行时
+        # 验证「语音没到，图元 opacity 必须为 0」，杜绝自己出题自己判卷。
+        steps = []
+        for tag in re.findall(r'<[^>]*\bdata-vfx\b[^>]*>', frag):
+            m = re.search(r'data-step\s*=\s*["\']?(\d+)', tag)
+            steps.append(min(int(m.group(1)) if m else 0, span - 1))
+        if not steps:
+            raise SystemExit("[error] %s 是图示镜，但没有任何 [data-vfx] 图元" % key)
+        sync_map[key] = [{"selector": ".viz [data-vfx]", "clauses": steps}]
+        viz_keys.append(key)
+        if REVEAL.get(key) is not None:
+            print("[warn] %s 是图示镜，忽略 reveal.json 的 .gx-rev 锚点（改用 data-step）" % key)
+        # 通用循环只给含 .gx-rev 的镜排字幕；图示镜必须补一份最小脚本，
+        # 否则整镜字幕没有补间，check_sync 断言 1 会直接失败。
+        js_path = os.path.join(PROD, "scenes", key + ".js")
+        if not os.path.exists(js_path):
+            open(js_path, "w", encoding="utf-8").write(
+                '// 图示镜：内容图元由 injectContentViz() 按 data-step 排程；这里只排字幕。\n'
+                'captions(%s, "#%s .caption");\n' % (d["id"], key))
+        continue
+
     custom = REVEAL.get(key)
     if custom is not None:
         assert len(custom) == n_rev, "%s reveal.json %d 条 != .gx-rev %d 个" % (key, len(custom), n_rev)
@@ -354,6 +291,8 @@ for d in S:
         "clauses": clauses,
     }]
 print("[scenes] 已生成 %d 个分片：%s" % (len(S), "、".join(d["id"] for d in S)))
+print("[scenes] 图示镜 %d 个（data-step 锚定，无文字卡）：%s"
+      % (len(viz_keys), "、".join(viz_keys) if viz_keys else "无"))
 if unanchored:
     print("[warn] %d 镜未在 reveal.json 登记语义锚点，动效走线性均分（易出现「语音到 B、画面仍是 A」）：%s"
           % (len(unanchored), "、".join(unanchored)))
@@ -362,7 +301,7 @@ sync_path = os.path.join(PROD, "sync_expect.json")
 sync_all = json.load(open(sync_path, encoding="utf-8")) if os.path.exists(sync_path) else {}
 sync_all.update(sync_map)
 json.dump(sync_all, open(sync_path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-print("[sync] 已登记 %d 镜的通用组件锚点" % len(sync_map))
+print("[sync] 已登记 %d 镜锚点（图示镜按 data-step，组件镜按 reveal.json）" % len(sync_map))
 
 # 强调词表交给 build_align.py（字幕唯一来源）
 em_path = os.path.join(PROD, "em.json")

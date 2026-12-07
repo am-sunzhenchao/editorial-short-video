@@ -145,6 +145,15 @@
     .gx-head small, .gx-cell p, .gx-tl-cell small, .gx-dot small,
     .gx-img-cap, .gx-note, .gx-cmp-col .lbl { font-weight: 700; }
 
+    /* ===VIZ_CSS_START=== 图示分镜：内容图元是视觉主体，文字只做标签 */
+    .gx .focus.viz-focus { display: block; top: 430px; height: 950px; }
+    .gx.viz-scene h1 { font-size: 68px; line-height: 1.2; }
+    .gx.viz-scene .deck, .gx.viz-scene .foot-line { display: none; }
+    .viz { position: absolute; inset: 0; }
+    .viz svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .viz text { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .viz [data-vfx] { opacity: 0; }
+    /* ===VIZ_CSS_END=== */
   </style>
 </head>
 <body>
@@ -252,6 +261,56 @@
   }
 
   splitCaptions();
+
+  /* ===VIZ_JS_START===
+     内容图示动效：每个图元按 data-step 绑定到句读，语音没到就 opacity:0。
+     严格模式：不留淡色骨架、不用 DOM 顺序均分、不跑环境光晕/粒子/旋转/呼吸。
+     draw/grow 必须把 opacity 纳入 fromTo —— 隐藏 SVG 上 getTotalLength() 可能返回 0，
+     只靠 strokeDashoffset 会让线条从镜首就提前可见。 */
+  function injectContentViz() {
+    document.querySelectorAll("section.scene").forEach(sc => {
+      const key = sc.id, B = CLAUSE[key];
+      if (!B) return;
+      const endStep = Math.max(B.length - 2, 0);
+      sc.querySelectorAll(".viz [data-vfx]").forEach(el => {
+        let step = parseInt(el.dataset.step || "0", 10);
+        if (!isFinite(step)) step = 0;
+        step = Math.max(0, Math.min(step, endStep));
+        const at = T(key, step, 0);
+        const fx = el.dataset.vfx;
+        const span = Math.max(B[step + 1] - B[step], 0.4);
+        const dur = Math.min(1.5, Math.max(.45, span * .65));
+        gsap.set(el, { opacity: 0 });
+        if (fx === "draw" && el.getTotalLength) {
+          const L = el.getTotalLength() || 1200;
+          gsap.set(el, { strokeDasharray: L, strokeDashoffset: L });
+          tl.fromTo(el, { opacity: 0, strokeDashoffset: L },
+            { opacity: 1, strokeDashoffset: 0, duration: dur, ease: "power2.inOut" }, at);
+        } else if (fx === "grow") {
+          const origin = el.style.transformOrigin || "50% 100%";
+          gsap.set(el, { scaleY: 0, transformOrigin: origin });
+          tl.fromTo(el, { opacity: 0, scaleY: 0 },
+            { opacity: 1, scaleY: 1, duration: dur, ease: "power3.out" }, at);
+        } else if (fx === "stamp") {
+          gsap.set(el, { opacity: 0, scale: 1.5, rotation: -14, transformOrigin: "50% 50%" });
+          tl.to(el, { opacity: 1, scale: 1, rotation: -6, duration: .6, ease: "back.out(2)" }, at);
+        } else if (fx === "slide") {
+          gsap.set(el, { opacity: 0, x: 140 });
+          tl.to(el, { opacity: 1, x: 0, duration: .7, ease: "power3.out" }, at);
+        } else if (fx === "pop") {
+          gsap.set(el, { opacity: 0, scale: 1, transformOrigin: "50% 50%" });
+          tl.fromTo(el, { opacity: 0, scale: .7 },
+            { opacity: 1, scale: 1, duration: .55, ease: "back.out(1.8)" }, at);
+        } else {
+          gsap.set(el, { opacity: 0, y: 0 });
+          tl.fromTo(el, { opacity: 0, y: 18 },
+            { opacity: 1, y: 0, duration: .6, ease: "power2.out" }, at);
+        }
+      });
+    });
+  }
+  injectContentViz();
+  /* ===VIZ_JS_END=== */
 
   /*SCENE_SCRIPTS:BEGIN*/
   /*SCENE_SCRIPTS:END*/

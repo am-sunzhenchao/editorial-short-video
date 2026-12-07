@@ -1,5 +1,5 @@
 {
-  "_comment": "逐 .gx-rev 元素的点亮锚点（句读索引，按 DOM 顺序）。这是「语义事实」：先读本项目分镜稿该镜旁白，按标点切成句读，再为每个画面元素标注它对应第几句。未列出的镜会退回 index.base.tpl 的线性均分公式并打印警告 —— 线性均分正是「语音/字幕到 B、画面仍是 A」的根因，因此每镜都应填写。改动后必须重跑 build_index.py 让 sync_expect.json 与 index.html 同步。",
+  "_comment": "逐 .gx-rev 元素的点亮锚点（句读索引，按 DOM 顺序），仅适用于旧的组件镜。图示镜（section 带 viz-scene、focus 内有 .viz）不使用本文件：内容图元按 data-step 由 index.base.tpl 的 injectContentViz() 绑定句读，build_index.py 会自动把 .viz [data-vfx] 登记进 sync_expect.json；本文件里给图示镜写的锚点会被忽略并打印警告。组件镜未列出的镜会退回线性均分公式并打印警告 —— 线性均分正是「语音/字幕到 B、画面仍是 A」的根因。改动后必须重跑 build_index.py 让 sync_expect.json 与 index.html 同步。",
   "_format": {
     "sNN": "int[]，长度必须等于该镜 .gx-rev 元素个数；值为 0 起的句读索引；允许重复（多个元素同属一句）",
     "switch": "按镜可选的『焦点切换』不写在这里。在 build_index.py 的 S=[...] 该镜加 switch=True，section 会带 data-reveal-switch，同句读一组亮、上一组淡出；缺省为累加式点亮"

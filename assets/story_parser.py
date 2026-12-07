@@ -4,6 +4,40 @@ import html
 import os
 import re
 
+# 图示化契约：每镜必须写明「用哪类图 + 空间关系 + 短标签」，
+# 而不是写一段「列出几条文字」的 PPT 描述。
+VIZ_KINDS = ("流程", "对照", "结构", "数量", "状态",
+             "flow", "compare", "structure", "quantity", "state")
+PPT_PHRASES = ("文字卡", "整页文档", "整段文字", "段落文字", "大段文字",
+               "多列长句", "把旁白抄", "正文堆", "标题+正文+结论")
+
+
+def _cjk(value):
+    return len(re.findall(r"[\u4e00-\u9fff]", value))
+
+
+def _visual_errors(sid, value):
+    errs = []
+    parts = [p.strip() for p in value.split("|")]
+    if len(parts) < 3:
+        errs.append("%s 视觉字段格式不对：应为「图示类型 | 空间关系 | 短标签」三段，用 | 分隔" % sid)
+        return errs
+    if not any(k in parts[0] for k in VIZ_KINDS):
+        errs.append("%s 视觉字段首段必须是流程/对照/结构/数量/状态之一，实际：%s"
+                    % (sid, parts[0]))
+    if re.search(r"[。！？；]", value):
+        errs.append("%s 视觉字段不能出现完整句标点；解释交给旁白与字幕" % sid)
+    for phrase in PPT_PHRASES:
+        if phrase in value:
+            errs.append("%s 视觉字段含 PPT 化描述「%s」，改为图示组件" % (sid, phrase))
+            break
+    for p in parts:
+        if _cjk(p) > 14:
+            errs.append("%s 视觉字段某段过长（%d 字）：%s；只写短标签与空间关系"
+                        % (sid, _cjk(p), p[:20]))
+            break
+    return errs
+
 
 def _clean(value):
     return re.sub(r"\s+", " ", value).strip()
@@ -17,7 +51,7 @@ def _md_shots(text):
         sid, body = blocks[i], blocks[i + 1]
         fields = {}
         for key, value in re.findall(
-            r"(?m)^-\s+(章节|估时|画面标题|衔接|旁白|分镜内容|动效|素材|可见产物)[：:]\s*(.*?)(?=^\s*-\s+[^：\n]+[：:]|\Z)",
+            r"(?m)^-\s+(章节|估时|画面标题|衔接|旁白|视觉|分镜内容|动效|素材|可见产物)[：:]\s*(.*?)(?=^\s*-\s+[^：\n]+[：:]|\Z)",
             body, re.S
         ):
             if key in fields:
@@ -65,6 +99,9 @@ def extract_story(path=None):
         for shot in shots:
             if not shot.get("衔接"):
                 raise ValueError("%s 缺少衔接；必须写明从哪来接、向哪去交" % shot["id"])
+            if not shot.get("视觉"):
+                raise ValueError("%s 缺少视觉；必须写明「图示类型 | 空间关系 | 短标签」，"
+                                 "缺了就会退回文字卡 PPT" % shot["id"])
     return shots
 
 
@@ -90,6 +127,13 @@ def validate_story(path=None):
                 errors.append("%s 旁白与连读稿不一致" % shot["id"])
             if re.search(r"待填|TODO|TBD", " ".join(shot.values())):
                 errors.append("%s 仍有占位内容" % shot["id"])
+            errors.extend(_visual_errors(shot["id"], shot.get("视觉", "")))
+            desc = shot.get("分镜内容", "")
+            for phrase in PPT_PHRASES:
+                if phrase in desc:
+                    errors.append("%s 分镜内容含 PPT 化描述「%s」，改为图/表/流程/状态"
+                                  % (shot["id"], phrase))
+                    break
     return shots, errors
 
 
@@ -106,4 +150,4 @@ if __name__ == "__main__":
         print("[error]", error)
     if errors:
         raise SystemExit(1)
-    print("[ok] %d 镜；结构、镜号、旁白同步与衔接校验通过" % len(shots))
+    print("[ok] %d 镜；结构、镜号、旁白同步、衔接与「视觉」图示化字段校验通过" % len(shots))

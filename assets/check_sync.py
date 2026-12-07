@@ -6,9 +6,12 @@ check_sync.py — 音画同步探针（headless Chrome）。
   1. 字幕排程：每个句读组的字幕补间必须完整落在该句读窗口内
   2. 字幕显示：每个句读取 20%/50%/80% 三个时刻，可见字幕必须属于该句读
   3. 可见画面状态：50%/80% 采样点，登记为该句读及之前的 .gx-rev 必须已点亮
-  4. 提前显影：未到句读的 .gx-rev 必须 opacity≈0；切换式镜到下一组时旧元素也必须淡出到 0
+  4. 提前显影：未到句读的 .gx-rev 必须 opacity≈0；切换式镜到下一组时旧元素也必须淡出到 0。
+     **图示镜额外检查 `.viz [data-vfx]`：data-step 大于当前句读的图元必须 opacity≈0**
+     —— 这是「语音没到，页面内容不出现」的运行时判据，不是靠环境动效补画面。
   5. 动画锚点：sync_expect.json 登记的每个元素，激活时刻必须落在约定句读窗口内；
-     任何未登记的动画目标都会报错（新增动画必须同时登记）
+     任何未登记的动画目标都会报错（新增动画必须同时登记）。图示镜由 build_index.py
+     按 data-step 自动登记 `.viz [data-vfx]`，组件镜按 reveal.json 登记 `.gx-rev`。
 
 用法：python3 check_sync.py
 """
@@ -64,6 +67,10 @@ HARNESS = r"""
         });
       });
       var switchMode = sc.hasAttribute("data-reveal-switch");
+      // 图示镜：injectContentViz() 把 .viz [data-vfx] 按 data-step 绑到句读。
+      // 与骨架保持一致地做上界钳制（B.length - 2 == clauses.length - 1）。
+      var vizNodes = Array.prototype.slice.call(sc.querySelectorAll(".viz [data-vfx]"));
+      var vizEndStep = Math.max(A.clauses.length - 1, 0);
       A.clauses.forEach(function (_, i) {
         [0.2, 0.5, 0.8].forEach(function (f) {
           var t = start + A.boundaries[i] + (A.boundaries[i + 1] - A.boundaries[i]) * f;
@@ -93,12 +100,25 @@ HARNESS = r"""
               if (cc !== undefined) { revMin = Math.min(revMin, cc); revMax = Math.max(revMax, cc); }
             }
           });
+          // 语音没到的内容图元必须彻底不可见：这是「讲到才有」的运行时判据。
+          var vizEarly = [], vizShown = 0;
+          vizNodes.forEach(function (n, ix) {
+            var raw = parseInt(n.dataset.step || "0", 10);
+            if (!isFinite(raw)) raw = 0;
+            var st = Math.max(0, Math.min(raw, vizEndStep));
+            var op = parseFloat(getComputedStyle(n).opacity);
+            if (st > i && op > 0.02) {
+              vizEarly.push({ ix: ix, step: st, opacity: +op.toFixed(3) });
+            }
+            if (op > 0.5) vizShown++;
+          });
           rows.push({
             key: key, clause: i, f: f, t: Math.round(t * 1000) / 1000, cs: cs,
             text: shown.map(function (n) { return n.textContent; }).join("").replace(/\s/g, ""),
             revExpected: revExpected, revVisible: revVisible,
             revMin: revMin === 1e9 ? null : revMin, revMax: revMax === -1 ? null : revMax,
             revEarly: revEarly, revLate: revLate,
+            vizEarly: vizEarly, vizShown: vizShown, vizTotal: vizNodes.length,
             hasRev: revNodes.length > 0, switchMode: switchMode
           });
         });
@@ -201,14 +221,21 @@ def main():
             errs.append("%s 句读 %d (t=%.2f) 字幕「%s」不是该句读的子串「%s」"
                         % (key, c, r["t"], r["text"][:24], exp[:24]))
 
-    # 4) 提前显影 + 可见画面状态
+    # 4) 提前显影 + 可见画面状态（组件镜 .gx-rev 与图示镜 .viz 分开判定）
     early_samples = 0
     rev_samples = 0
+    viz_samples = 0
     for r in rows:
+        key, c, t = r["key"], r["clause"], r["t"]
+        if r.get("vizTotal"):
+            viz_samples += 1
+            early_samples += 1
+            if r.get("vizEarly"):
+                errs.append("%s 句读 %d (t=%.2f, f=%.1f) 有 %d 个内容图元在语音到达前显影：%s"
+                            % (key, c, t, r["f"], len(r["vizEarly"]), r["vizEarly"][:3]))
         if not r.get("hasRev"):
             continue
         early_samples += 1
-        key, c, t = r["key"], r["clause"], r["t"]
         if r.get("revEarly"):
             errs.append("%s 句读 %d (t=%.2f, f=%.1f) 有 %d 个未讲元素提前显影：%s"
                         % (key, c, t, r["f"], len(r["revEarly"]), r["revEarly"][:3]))
@@ -242,7 +269,8 @@ def main():
     for key, A in align.items():
         n = len(A["clauses"])
         print("  %s  %d/%d 句读有字幕" % (key, n, n))
-    print("提前显影   %d 次采样（未讲元素 opacity≈0）" % early_samples)
+    print("提前显影   %d 次采样（未讲元素 opacity≈0；其中图示镜 %d 次）"
+          % (early_samples, viz_samples))
     print("可见状态   %d 次采样（.gx-rev 该亮的都已点亮）" % rev_samples)
     print("动画锚点   %d 项（未登记 %d 项）" % (len(anims), len(unregistered)))
     by = {}

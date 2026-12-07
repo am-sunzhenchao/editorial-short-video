@@ -1,26 +1,95 @@
 {
   "s01": [
-    {"selector": ".ask-chip", "indices": [0, 1], "clause": 1},
-    {"selector": ".ask-chip", "indices": [2, 3, 4], "clause": 2},
-    {"selector": ".ask", "clauses": [6, 7, 8]},
-    {"selector": ".ask .mark", "clauses": [6, 7, 8]},
-    {"selector": ".foot-line", "clause": 9}
+    {
+      "selector": ".viz [data-vfx]",
+      "clauses": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    }
   ],
   "s02": [
-    {"selector": ".fm-doc", "clause": 0},
-    {"selector": ".fm-row", "clauses": [4, 6, 8]},
-    {"selector": ".ring.fm", "clause": 1},
-    {"selector": ".ring.llm", "clause": 1},
-    {"selector": ".venn-note", "clause": 9},
-    {"selector": ".learn-cell", "clauses": [14, 16, 20]},
-    {"selector": ".learn-box", "clause": 22},
-    {"selector": ".foot-line", "clause": 22}
+    {
+      "selector": ".viz [data-vfx]",
+      "clauses": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0
+      ]
+    }
   ],
   "s03": [
-    {"selector": ".node", "clauses": [0, 1, 2]},
-    {"selector": ".path-track", "clause": 1},
-    {"selector": ".stamp", "clause": 3},
-    {"selector": ".same-cell", "clauses": [4, 5]},
-    {"selector": ".foot-line", "clause": 3}
+    {
+      "selector": ".viz [data-vfx]",
+      "clauses": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    }
   ]
 }

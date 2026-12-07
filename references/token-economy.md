@@ -19,7 +19,7 @@
 |---|---|
 | 分镜旁白、画面、动效、衔接文案 | `storyboard.base.md` 的 §00–§09 结构与 `story_parser.py` 校验 |
 | 每镜「分镜内容 / 动效 / 素材」三行描述 | `index.base.tpl` 的 CSS 变量、版面、GSAP、`splitCaptions()` |
-| `build_index.py` 里 `S = [...]` 的每镜动效数据 | `build_voice.py` / `build_index.py` 全部逻辑 |
+| `build_index.py` 里 `S = [...]` 的每镜图示参数（短标签 + 数字） | `build_voice.py` / `build_index.py` 全部逻辑；`viz_blocks.py` 的 5 类 SVG 组件；`check_visual.py` 硬门禁；`injectContentViz()` 句读注入 |
 | 封面非问句标题 / 要点 / 批注 / 描述（来自封面简报与项目元数据） | `references/title-strategy.md` 的四类标题方法、封面 SVG 的**版式骨架（仅几何 / 色板 / 字号，无文案）**、`render-cover.mjs` |
 | — | ChatTTS 能力（`chattts/` 整目录） |
 | — | `package.json` / `hyperframes.json` / `vendor/gsap.min.js` |
@@ -31,12 +31,12 @@
 # 1) 一条命令，复制全部资产（不产生任何模型生成）
 ~/.codeflicker/skills/editorial-short-video/scripts/init-project.sh /path/to/新项目
 
-# 2) 模型只填 分镜稿.md 的 §03 衔接表、§04/§05（按模板逐镜复制，不写 HTML）
-# 3) 模型只写 build_index.py 的 S = [...] 数据区
-# 4) 三条命令，出全片工程
+# 2) 模型只填 分镜稿.md 的 §03 衔接表、§04/§05（含每镜「视觉」三段字段，不写 HTML）
+# 3) 模型只写 build_index.py 的 S = [...] 数据区，blocks 用 viz_blocks 五类图示
+# 4) 命令，出全片工程；check:visual 必须全绿
 arch -arm64 python3 production/build_voice.py
 python3 production/build_index.py
-cd production && npm run lint && npm run validate
+cd production && npm run check:visual && npm run lint && npm run validate
 ```
 
 对话里只需要报**结果**（几条音轨、总长、校验结论），不需要贴代码、不需要贴日志全文。
