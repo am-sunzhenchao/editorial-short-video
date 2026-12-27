@@ -33,7 +33,7 @@ python3 preview_themes.py --choose dark   # 或 warm；写 production/theme.json
 
 1. **§01 主线**：先用一句话写清观众的问题和因果/时间递进。
 2. **§03 衔接表**：每段填写“从上一段继承什么、留给下一段什么、递进关系”。交接必须是同一物件延续、问题驱动、因果驱动或上一段产物成为下一段输入。
-3. **§04 逐镜**：每镜 `### S01｜标题`，固定字段为章节、估时、画面标题、衔接、旁白、**视觉**、分镜内容、动效、素材、可见产物。核心四行仍是旁白/分镜内容/动效/素材；「衔接」是连贯性硬约束，「视觉」必须写成「图示类型 | 空间关系 | 短标签」三段（类型限流程/对照/结构/数量/状态），缺了就退回文字卡 PPT。
+3. **§04 逐镜**：每镜 `### S01｜标题`，固定字段为章节、估时、画面标题、衔接、旁白、**视觉**、分镜内容、动效六项契约、动效、素材、可见产物。六项契约为动效主体/起始画面/状态变化/连续动作/动效模式/镜头收尾；「视觉」必须写成「图示类型 | 空间关系 | 短标签」三段。缺少动效契约、首句空白或只写组件依次入场，直接退回。
 4. **§05 连读稿**：与 §04 逐镜旁白逐字一致，不能只写概述。
 5. **§06–§09**：配音规范、素材、门禁、待确认。
 
@@ -56,7 +56,7 @@ python3 preview_themes.py --choose dark   # 或 warm；写 production/theme.json
 - 图已经画对，又补一行结论整句；或用 `gx-*` 文字卡堆主视觉。
 - 动效只是淡入飘入，没有解释抽取、关系、顺序、状态变化或回灌。
 - **不算验收项，不要为此返工**：颜色/色板/profile、光晕呼吸、粒子漂移、节点球旋转、整图呼吸、全局帧差。「语音没到内容不出现」由内容图元的 `data-step` + `injectContentViz()` 保证，不靠环境动效补画面。
-- 数值门槛之外，逐镜一帧目检：**遮住字幕，这镜能不能靠图看懂**。
+- 数值门槛之外，运行 `check_motion.py` 检查首句空白、纯入场动效、状态变化和重复签名；运动风格在阶段 2 与 4B 由用户 review。默认不截图，用户指出问题时才检查目标镜。
 
 估时口径仅用于文档：**5 字/秒 + 每镜 1s 呼吸**。实际时长一律以音轨为准。
 
@@ -66,9 +66,11 @@ python3 preview_themes.py --choose dark   # 或 warm；写 production/theme.json
 
 只做 S01–S03：动效、三条配音、字幕同步。**不渲染、不做 S04+**。
 
-- 沿用 `index.base.tpl` 骨架，替换前三镜内容为示例数据。
+- 沿用 `index.base.tpl` 骨架，按分镜动效契约制作前三镜；不得用通用组件依次入场代替运动设计。
 - 配音用 ChatTTS `gentle_female`；试听后用户可能要求改读法（如「G AI」「二零二二」）→ 改 `jobs.json` 对应条目的 `text`，`display_text` 保留屏幕原文。
-- 交付：预览地址 + 时长表 + 校验结论 + 待确认点。
+- 运行 `check_motion.py`，确认首句画面、连续动作、状态变化与退出接续。
+- 交付：预览地址 + 时长表 + 校验结论 + 待确认点。必须明确请用户确认运动风格，避免后续 12 镜批量沿用 PPT 模板。
+- 默认不截图、不做图片化质检。
 
 ## 阶段 3 · 全片配音（脚本化，无门禁）
 
@@ -102,16 +104,15 @@ arch -arm64 python3 production/build_voice.py --ids S02,S08,S10,S13 --force
 
 > 手改型工程不得运行 `build_index.py` / `build_scenes.py`；应写可重复执行的定点补丁或在最新页面精确编辑。补丁失败时从备份恢复，禁止半成品交接。
 
-## 阶段 4 · 全片动效与字幕（脚本化，无门禁）
+## 阶段 4A · 全片结构与字幕（脚本化）
 
 ```bash
-python3 production/build_index.py     # 生成 S04+ 分片并拼装
+python3 production/build_index.py     # 生成分片、句读对齐并拼装
 python3 production/build_scenes.py    # 只改分片时重拼
-npm run check                         # 结构 / 时间 / 音画同步 / 语音基准 / 图文结构
-npm run check:visual                  # 16 镜「多图少字」合规表
+npm run check:visual                  # 「多图少字」合规表
 ```
 
-- `S = [...]` 是**唯一需要模型按新分镜稿填写的数据区**；每镜 `blocks` 只用 `viz_blocks.py` 的 `flow / compare / structure / quantity / state` 五类图示组件，不得用 `gx-*` 文字卡堆主视觉。组件只收 ≤8 汉字短标签与数字，整句直接报错；每个 `data-step` 自检至少 1 个图元
+- `S = [...]` 是通用结构的数据区；每镜 `blocks` 可用 `viz_blocks.py` 的 `flow / compare / structure / quantity / state`，不得用 `gx-*` 文字卡堆主视觉。连续动效镜编写 `scenes/sNN.html` 后，在 `S` 对应条目设 `custom_fragment=True`，重复构建不会覆盖；用 `motion={pattern,subject,state_change,continuous,handoff}` 写场景元数据
 - 图示镜由 `build_index.py` 自动去掉 `deck` 与 `foot-line` 两层文字，只留页眉 + 短标题 + 图内短标签；完整解释交给旁白与单行字幕
 - `index.base.tpl` 的 `injectContentViz()` 把内容图元按 `data-step` 绑到 `T(镜, 句读序号, 比例)`，锚点前 `opacity:0`；`draw/grow` 把 opacity 纳入 `fromTo`，避免隐藏 SVG 上 `getTotalLength()` 返回 0 导致线条提前可见
 - 骨架 + `scenes/` 分片 → `index.html`（幂等，可反复跑）；分片结构损坏会在构建时报错
@@ -125,19 +126,31 @@ npm run check:visual                  # 16 镜「多图少字」合规表
 - 同步输出 `timeline.json` / `README.md`，并把 seed 写回分镜稿 §06（锚点缺失时静默跳过）
 - 复制项目根目录所有 PNG 到 `production/assets/`
 
+## 阶段 4B · 全片连续动效（必须 review）
+
+按 `references/motion-design.md` 执行：
+
+1. 从 `assets/motion-patterns.json` 选择每镜主模式；模式不足时写自定义契约。
+2. 复用 `viz_blocks.py` 的结构素材，但重新设计主体的连续运动，不沿用默认入场。
+3. 每镜 `<section>` 声明 `data-motion-pattern / subject / state-change / continuous / handoff`。
+4. 开场主体在第 0 句建立；后续状态按 `data-step` 与句内比例出现。
+5. 退出必须有后续状态或镜头收尾，不能退出后留白。
+6. 运行 `python3 production/check_motion.py` 或 `npm run check:motion`。
+7. 交付全片预览并停下等待用户 review 运动风格；未确认不得直接进入最终交付或渲染。
+
 ## 阶段 5 · 校验（必须先 review）
 
 串联一条命令，只报结论：
 
 - `npm run lint` → 0 error；「拆成子合成」的 Studio 建议可忽略
 - `npm run validate` → 无控制台错误、资源加载、WCAG AA 对比度
-- `npm run check` → 结构 / 时间 / 音画同步（4 类断言）/ 语音基准 / **图文结构硬门禁** / 主题一致性；`npm run check:av`、`npm run check:visual`、`npm run check:theme` 可单独跑
+- `npm run check` → 结构 / 时间 / 音画同步（4 类断言）/ 语音基准 / **图文结构 + 连续动效双硬门禁** / 主题一致性；`npm run check:av`、`npm run check:visual`、`npm run check:motion`、`npm run check:theme` 可单独跑
 - **图文结构**：`check:visual` 输出 16 镜合规表必须全绿；有任何 FAIL，回阶段 4 把整句改成图、把文字卡换成图示组件、给只弹文字的句读补图元，不许放宽门槛蒙混过关
 - 语音基准：凡输出 `[warn] 对齐=停顿` 或 `asr_cache 未命中` 的镜，**必须人工试听**字幕与语音是否错位
 - 画面基准：构建输出若出现 `[warn] 未在 reveal.json 登记语义锚点`，回去补 `reveal.json` 再重跑
 - 运行时字幕：Chrome `--dump-dom` 抓 `.caption`，确认 0 处 `<br>`、段数与预期相符
-- `hyperframes snapshot --at <边界点> --no-end -o /tmp/...` 抽关键帧，目检无黑帧 / 错镜 / 溢出 / 两行字幕；不为此启动静态服务，直接用现有文件
-- 对“出现时机不对”的镜头，额外抽出现前/后两帧，并读取目标元素 `opacity`：出现前必须为 0，出现后必须接近 1；若到句首就出现但关键词在句尾，加句内延迟
+- `check_motion.py` → 首句空白 0 项、纯入场动效 0 项、无连续重复签名；失败回阶段 4B 重做运动设计
+- 默认不截图、不生成图片、不做逐镜图片化质检。对“出现时机不对”的镜头，只读取出现前/后两个时间点的目标元素 `opacity` 与变换属性：出现前必须为 0，出现后必须接近 1；若到句首就出现但关键词在句尾，加句内延迟。只有用户要求或确有必要时才额外抽帧
 - 原图验收：确认新闻截图实际可见、裁切未丢关键事实；方法重绘图保留原结构关系并使用当前色板
 - `find . -name '*.mp4' -o -name '*.webm'` → **必须为空**
 

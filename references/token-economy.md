@@ -37,7 +37,7 @@
 # 5) 命令，出全片工程；check:visual + check:theme 必须全绿
 arch -arm64 python3 production/build_voice.py
 python3 production/build_index.py
-cd production && npm run check:visual && npm run check:theme && npm run lint && npm run validate
+cd production && npm run check:visual && npm run check:motion && npm run check:theme && npm run lint && npm run validate
 ```
 
 对话里只需要报**结果**（几条音轨、总长、校验结论），不需要贴代码、不需要贴日志全文。
@@ -46,7 +46,7 @@ cd production && npm run check:visual && npm run check:theme && npm run lint && 
 
 - 长命令输出一律 `2>&1 | tail -N` 或 `| grep -E '<关键字段>'`，只把结论带进对话。
 - 校验类命令串联成一条 Bash，一次返回结果，不要为每一步单独开一轮对话。
-- 截图 / 封面目检：只让视觉模型回答「有无缺陷」，不要把整页描述复述一遍。
+- 默认不截图、不生成图片、不做逐镜图片化质检；先跑结构、时间、锚点、首句可见性和语法检查。只有用户要求或目标镜确有画面问题时，才对该镜做一次视觉检查，且只回报缺陷结论。
 - 不在对话里 paste 生成好的 HTML / CSS 全文；文件用 `cp` 或 Write 直接落盘。
 - 诊断问题先给**结论 + 方案**，不要贴中间实验数据；只有用户追问才展开。
 
@@ -57,7 +57,8 @@ cd production && npm run check:visual && npm run check:theme && npm run lint && 
 | 为挑一个「音色对齐」的 seed 扫描 8 个候选 × 3 条音轨 | 固定 `seed=42` + `prompt=""`，一次批量生成，天然一致 |
 | 逐镜试听 → 发现不一致 → 只重生成那一镜 | 全片一次生成；局部重生成只用于**用户改了文案**，用 `--ids` |
 | 把时长写死在 index.html 的 10 处，音轨变了再逐处改 | ffprobe 回读 → `voice_timings.json` → 脚本注入，重跑两条命令即可 |
-| 每改一处就跑一轮 lint/validate/截图并贴全部输出 | 改动集中做完，最后跑一次串联校验，只报结论 |
+| 每改一处就跑一轮 lint/validate/截图并贴全部输出 | 改动集中做完，最后跑一次串联校验，只报结论；默认不截图 |
+| 用通用组件的依次入场动效充当全片风格 | 先写动效六项契约，选择运动模式，再过 `check_motion.py` 与阶段 4B review |
 | 重新读 `vertical-short-video-production` 去找封面规范 / ChatTTS 用法 | 本 skill 的 `references/` 与 `chattts/` 已自包含 |
 | 遇到异常先做多轮对照实验 | 先查**已知踩坑清单**（`voice-chattts.md`、`hyperframes-contract.md`），多半已有答案 |
 | 把上次成品封面或 skill 里的示例文案 cp 进新项目当封面 | 阶段 6 先用封面简报生成非问句标题，再按内容清单与 `scenes/s01.html` 首帧生成；不自动读取 source / 分镜稿，`init-project.sh` 的 `cover/` 保持为空 |

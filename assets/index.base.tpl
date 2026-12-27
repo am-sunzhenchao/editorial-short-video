@@ -285,12 +285,20 @@
         let step = parseInt(el.dataset.step || "0", 10);
         if (!isFinite(step)) step = 0;
         step = Math.max(0, Math.min(step, endStep));
-        const at = T(key, step, 0);
+        const ratio = Math.max(0, Math.min(1, parseFloat(el.dataset.ratio || "0")));
+        const at = T(key, step, ratio);
         const fx = el.dataset.vfx;
         const span = Math.max(B[step + 1] - B[step], 0.4);
         const dur = Math.min(1.5, Math.max(.45, span * .65));
         gsap.set(el, { opacity: 0 });
-        if (fx === "draw" && el.getTotalLength) {
+        const outStep = parseInt(el.dataset.outStep || "-1", 10);
+        if (isFinite(outStep) && outStep > step && outStep <= endStep) {
+          tl.to(el, { opacity: 0, duration: .28, ease: "power2.in" }, T(key, outStep, 0));
+        }
+        if (fx === "field") {
+          // 镜首建立当前主体；不得用于提前显示后续状态。
+          tl.set(el, { opacity: 1 }, at);
+        } else if (fx === "draw" && el.getTotalLength) {
           const L = el.getTotalLength() || 1200;
           gsap.set(el, { strokeDasharray: L, strokeDashoffset: L });
           tl.fromTo(el, { opacity: 0, strokeDashoffset: L },

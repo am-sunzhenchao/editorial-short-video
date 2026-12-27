@@ -2,7 +2,18 @@
 
 制作「编辑式 / 纸媒批注风」中文竖版科普短视频的完整 Skill，适用于微信视频号、抖音等平台的 1080×1920 知识解释类内容。
 
-它把分镜稿、ChatTTS 配音、HyperFrames 动效、单行字幕、音画同步校验和封面生成整合为一条可复用的工作流。默认只产出审阅工程，不自动渲染视频。
+它把分镜稿、ChatTTS 配音、HyperFrames 连续动效、单行字幕、音画同步校验和封面生成整合为一条可复用的工作流。默认只产出审阅工程，不自动渲染视频。
+
+另有一条独立可选的[高动效参考片复刻路线](#高动效参考片复刻路线-b独立可选)；两条路线视觉风格不同，不要混用。
+
+## 本次更新要点
+
+- **镜头级连续动效契约**：每镜分镜稿填写「动效主体 / 起始画面 / 状态变化 / 连续动作 / 动效模式 / 镜头收尾」六项；`story_parser.py` 强校验，禁止组件依次 `pop/rise` 充当全片风格。
+- **双硬门禁与阶段 4B**：新增 `check_motion.py`（`npm run check:motion`）与 `assets/motion-patterns.json` 六类运动模式；`check_visual.py` 管多图少字，二者全绿才算通过。工作流拆为阶段 4A（全片结构与字幕）与 4B（全片连续动效，必须 review）。
+- **首句可见与退出接续**：`index.base.tpl` 支持 `data-ratio` 句内比例、`data-out-step` 退出与 `data-vfx="field"` 镜首落位；`build_index.py` 支持 `custom_fragment=True` 保留自定义分片和 `motion={...}` 场景元数据。
+- **省 token 默认验收**：默认不截图、不生成图片、不做逐镜图片化质检，改用代码 / 结构 / 时间 / 锚点 / 首句可见性检查；仅当用户要求或目标镜确有画面问题时做定点视觉检查。
+- **高动效复刻路线 B**：新增 `references/text-to-motion.md` 与 `assets/text2motion/`（spec 模板、渲染、抓帧、合成）。
+- **历史工程兼容**：旧工程缺动效契约时先补写，或显式设 `EDITORIAL_LEGACY_MOTION=1` 审计，不静默放宽新项目门禁。
 
 ## 适用场景
 
@@ -11,7 +22,8 @@
 - 需要稳定的 ChatTTS `gentle_female` 配音
 - 需要分镜稿、配音、字幕、动效和封面的分阶段 review
 - 在视频ready后，可以生成对应的标题、封面、详情等内容，方便直接发布
-- 需要自动检查字幕、时间轴、音画同步和封面规范
+- 需要自动检查字幕、时间轴、音画同步、图文结构、连续动效和封面规范
+- 给定一条高动效参考片，希望复刻观感同类的「文字 → 图示 → 动效」视频（独立路线 B）
 
 ## 安装与调用
 
@@ -47,10 +59,16 @@
     ├── build_index.py
     ├── build_scenes.py
     ├── build_align.py
+    ├── story_parser.py
+    ├── viz_blocks.py         # 5 类图示组件，只提供结构素材
+    ├── motion-patterns.json  # 6 类镜头运动模式
     ├── check_structure.py
     ├── check_timing.py
     ├── check_sync.py
     ├── check_av.py
+    ├── check_visual.py       # 多图少字硬门禁
+    ├── check_motion.py       # 连续动效硬门禁
+    ├── check_theme.py
     ├── check_cover.py
     ├── render-cover.mjs      # 封面 PNG 导出薄封装
     └── package.json
@@ -62,9 +80,9 @@
 
 - 将原始素材写入项目根目录的 `source.txt`
 - 将配图放入项目根目录
-- 填写 `分镜稿.md` 的 §03 衔接表、§04 每镜内容和 §05 连读稿；不生成 HTML 分镜稿
-- 运行 `python3 production/story_parser.py 分镜稿.md`，校验结构、旁白同步与衔接
-- 按需填写 `production/build_index.py` 的 `S = [...]` 动效数据区
+- 填写 `分镜稿.md` 的 §03 衔接表、§04 每镜内容、动效六项契约和 §05 连读稿；不生成 HTML 分镜稿
+- 运行 `python3 production/story_parser.py 分镜稿.md`，校验结构、旁白同步、衔接、图示与动效契约
+- 按 `references/motion-design.md` 和 `production/motion-patterns.json` 设计连续运动，再填写 `S = [...]` 或编写 `custom_fragment=True` 的自定义分片
 
 ### 3. 生成配音与动效
 
@@ -91,6 +109,8 @@ arch -arm64 python3 production/build_voice.py --ids S02,S08 --force
 cd production
 # npm run dev                  # 仅用户明确要求时
 npm run check
+npm run check:visual
+npm run check:motion
 npm run check:av
 npm run check:cover
 npm run lint
@@ -109,10 +129,11 @@ http://localhost:3002/#project/production
 |---|---|---|
 | 0 素材 | `source.txt`、PNG、固定约束 | — |
 | 1 分镜稿 | `分镜稿.md`，含段落衔接、逐镜旁白、画面、动效、素材和连读稿 | 必须 review |
-| 2 前三镜试片 | S01–S03 动效、配音、字幕 | 必须 review |
+| 2 前三镜试片 | S01–S03 动效、配音、字幕；确认运动风格 | 必须 review |
 | 3 全片配音 | 全部 MP3 与 `voice_timings.json` | — |
-| 4 全片动效 | S04+ 分片、`index.html`、时间轴与同步锚点 | — |
-| 5 校验 | 结构、时间、音画同步、语音基准、lint、validate | 必须 review |
+| 4A 全片结构 | 分片、`index.html`、时间轴与同步锚点 | 自动校验 |
+| 4B 全片连续动效 | 镜头级运动、首句画面、状态变化与退出接续 | 必须 review |
+| 5 校验 | 结构、时间、音画同步、语音、图文 + 动效双门禁、lint、validate | 必须 review |
 | 6 封面 | V1/V2 SVG、`标题.txt`、细节型 `描述.txt` | 仅明确要求时 |
 | 7 渲染 | MP4 | 需用户明确批准 |
 
@@ -127,6 +148,10 @@ http://localhost:3002/#project/production
 - `tailSeconds = 0.1`
 - 字幕始终单行，不手工插入 `<br>`
 - 动画触发使用 `T(镜号, 句读序号, 句内比例)`，禁止手写时间字面量
+- 每镜必须设计连续运动与状态变化；禁止全片使用组件依次入场
+- 首句必须有可见主视觉；默认不截图、不生成图片、不做逐镜图片化质检
+- 连续动效镜可编写 `scenes/sNN.html` 并在 `S` 中设 `custom_fragment=True` 避免重建覆盖，用 `motion={pattern,subject,state_change,continuous,handoff}` 声明场景元数据
+- 历史工程缺少动效契约时先补写，或显式设 `EDITORIAL_LEGACY_MOTION=1` 审计，不静默放宽新项目门禁
 - 新增动画必须登记到 `reveal.json` / `sync_expect.json`
 - 音轨、字幕、画面分别以 ASR 时间戳、句读边界和画面锚点为准
 - 分镜稿统一 Markdown；大段落必须连贯，逐镜写明继承物与交给物，禁止无解释跳变
@@ -171,6 +196,17 @@ node cover/render-cover.mjs --only v2       # 只渲染 V2
 
 详见 [references/title-strategy.md](references/title-strategy.md) 和 [references/cover-spec.md](references/cover-spec.md)。
 
+## 高动效参考片复刻（路线 B，独立可选）
+
+当需求是「给定一条高动效参考片，做出观感同类视频」时，走 [references/text-to-motion.md](references/text-to-motion.md)，不与上述编辑式纸媒风主线混用：
+
+1. LLM 读文字产出 `story_spec.json`（照 `assets/text2motion/story_spec_template.json` 填图型、实体与强调项）；这是路线 B 必须由模型创作的部分。
+2. `python3 assets/text2motion/render_story.py` 读 spec，确定性渲染出带三层动效的 `_story.html`（纯 JS `seek(t)`，无外部依赖）。
+3. `node assets/text2motion/grab_frames.js "$PWD/_story.html" "$PWD/story_frames" <总秒数>` 用 CDP 逐帧抓图。
+4. `bash assets/text2motion/assemble.sh "$PWD/story_frames" "$PWD/out.mp4"` 缩放补齐为 1080×1920 MP4。
+
+路线 B 以深蓝黑底、发光描边、光晕呼吸与场景切换为目标；不要把它的发光 / 光晕动效搬进路线 A。
+
 ## 目录结构
 
 ```text
@@ -198,10 +234,12 @@ python3 ~/.codeflicker/skills/editorial-short-video/scripts/check-cover-assets.p
 
 | 文件 | 用途 |
 |---|---|
-| [workflow.md](references/workflow.md) | 六阶段工作流与 review 门禁 |
-| [visual-language.md](references/visual-language.md) | 色板、字体、字幕与动效语法 |
+| [workflow.md](references/workflow.md) | 阶段化工作流与 review 门禁（含 4A / 4B） |
+| [visual-language.md](references/visual-language.md) | 色板、字体、字幕与图示语法 |
+| [motion-design.md](references/motion-design.md) | 镜头级连续动效契约、运动模式与阶段 4B review |
 | [hyperframes-contract.md](references/hyperframes-contract.md) | HyperFrames 工程契约与音画同步 |
 | [voice-chattts.md](references/voice-chattts.md) | ChatTTS 配音参数与常见问题 |
 | [title-strategy.md](references/title-strategy.md) | 四类非问句标题的生成与评分 |
 | [cover-spec.md](references/cover-spec.md) | 封面生成规程、描述策略与自检 |
 | [token-economy.md](references/token-economy.md) | 资产复用与省 token 策略 |
+| [text-to-motion.md](references/text-to-motion.md) | 路线 B：高动效参考片复刻、三层编译器与 `assets/text2motion/` 脚本 |

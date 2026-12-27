@@ -203,8 +203,24 @@ def render_section(d):
     sid = d["id"].lower()
     if d["id"] not in BY:
         raise SystemExit("[error] %s 没有对应音轨，先跑 build_voice.py 再生成分镜" % d["id"])
+    if d.get("custom_fragment"):
+        # 镜头级连续动效使用自定义分片；重复构建时保留，禁止模板覆盖。
+        custom = os.path.join(PROD, "scenes", sid + ".html")
+        if not os.path.exists(custom):
+            raise SystemExit("[error] %s 标记 custom_fragment，但缺少 %s" % (d["id"], custom))
+        return open(custom, encoding="utf-8").read()
     # switch=True：该镜启用焦点切换（同句读一组亮、上一组淡出），缺省为累加式点亮
     sw = ' data-reveal-switch="1"' if d.get("switch") else ''
+    motion = d.get("motion") or {}
+    motion_attrs = ""
+    if motion:
+        motion_attrs = (' data-motion-pattern="%s" data-motion-subject="%s" '
+                        'data-motion-state-change="%s" data-motion-continuous="%s" '
+                        'data-motion-handoff="%s"') % (
+                            html.escape(str(motion.get("pattern", "")), quote=True),
+                            html.escape(str(motion.get("subject", "")), quote=True),
+                            motion.get("state_change", 0), str(bool(motion.get("continuous"))).lower(),
+                            html.escape(str(motion.get("handoff", "")), quote=True))
     # 图示镜：去掉 deck 与 foot-line 两层文字，只留页眉 + 短标题 + 图内短标签。
     # 完整解释交给旁白与单行字幕；这是「文字从 4 层压到 2 层」的落地点。
     is_viz = any(b["type"] in viz_blocks.KINDS for b in d["blocks"])
@@ -212,7 +228,7 @@ def render_section(d):
     focus_cls = "focus viz-focus" if is_viz else "focus"
     deck = "" if is_viz else '    <div class="deck">%s</div>\n' % d.get("deck", "")
     foot = "" if is_viz else '    <div class="foot-line">%s</div>\n' % d.get("foot", "")
-    return """<section id="%s" class="%s" data-track-index="0"%s>
+    return """<section id="%s" class="%s" data-track-index="0"%s%s>
     <div class="scene-head"><span><b>%s</b></span></div>
     <h1>%s</h1>
 %s    <div class="%s">
@@ -222,7 +238,7 @@ def render_section(d):
       <!--CAPTIONS:BEGIN-->
       <!--CAPTIONS:END-->
     </div>
-  </section>""" % (sid, cls, sw, d["head"], d["title"], deck, focus_cls,
+  </section>""" % (sid, cls, sw, motion_attrs, d["head"], d["title"], deck, focus_cls,
                    render_blocks(d["blocks"]), foot)
 
 

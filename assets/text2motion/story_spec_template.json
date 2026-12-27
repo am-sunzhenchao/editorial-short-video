@@ -1,0 +1,46 @@
+[
+  {
+    "id": "a",
+    "chapter": "A",
+    "title": "场景标题（≤10字）",
+    "layout": "contrast_converge",
+    "tone": "red",
+    "lead": "一句引导语",
+    "left":  {"label": "左项", "item": "短标签", "tone": "red"},
+    "right": {"label": "右项", "item": "短标签", "tone": "blue"},
+    "converge": "收敛结论（短）",
+    "foot": "脚注（短）"
+  },
+  {
+    "id": "b",
+    "chapter": "B",
+    "title": "并列问题场景",
+    "layout": "scatter_cards",
+    "tone": "orange",
+    "lead": "引导语",
+    "cards": ["问题一", "问题二", "问题三", "问题四", "问题五"],
+    "stamp": "盖章结论"
+  },
+  {
+    "id": "c",
+    "chapter": "C",
+    "title": "三角权衡场景",
+    "layout": "triangle",
+    "tone": "cyan",
+    "lead": "引导语",
+    "chain": ["环节一", "环节二", "环节三", "环节四"],
+    "triangle": ["顶点一", "顶点二", "顶点三"],
+    "foot": "脚注"
+  },
+  {
+    "id": "d",
+    "chapter": "D",
+    "title": "断桥场景",
+    "layout": "broken_bridge",
+    "tone": "purple",
+    "lead": "引导语",
+    "left":  ["左侧一", "左侧二"],
+    "right": ["右侧一", "右侧二"],
+    "foot": "脚注"
+  }
+]

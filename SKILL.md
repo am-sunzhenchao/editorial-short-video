@@ -21,7 +21,9 @@ token 的主要消耗点，按大小排序：
 | 把 lint / validate / 截图的大输出灌进上下文 | 命令后接 `\| tail -N`，只报结论 |
 | 重新推导视觉语言 / 踩坑 / 封面规范 | 读本 skill 的 `references/`（已整合，不用读外部 skill） |
 
-**模型只需要创作「内容」**：分镜旁白、每镜的分镜词与动效描述、封面文案。其余一律复制 / 脚本化。
+**模型必须创作三类内容**：分镜旁白、图示关系、镜头级动效；封面文案按需创作。版式、播放器、字幕、主题与校验脚本一律复制 / 脚本化，不为每镜重写。**动效不能只写一句描述或交给通用组件决定**：先填写「动效主体 / 起始画面 / 状态变化 / 连续动作 / 动效模式 / 镜头收尾」六项契约，再生成画面。省 token 的做法是复用运动模式和结构素材，不是把全片退化成组件轮流入场。
+
+**唯一例外**是 `references/text-to-motion.md` 的高动效复刻路线：那条路线的"文字→图"没有固化资产可复制，必须由 LLM 现场把文字解析成 `story_spec.json`（图型/实体/强调项），这是该路线的核心能力；解析完成后，渲染 / 抓帧 / 合成仍一律用 `assets/text2motion/` 复制脚本，不让模型重写。
 
 可复制的是**版式 / 代码 / 参数**，不是内容本身：封面文案来自当前封面简报与项目元数据，`assets/` 里没有任何可复用的封面文案；封面阶段不自动读取 `source.txt` / `source.md` / `分镜稿.md §04`（见 `references/cover-spec.md`）。
 
@@ -46,9 +48,10 @@ token 的主要消耗点，按大小排序：
 - **音 / 字 / 画三层各有独立基准**：音轨 ASR 词级时间戳 → `align.json` 句读边界 → `reveal.json` 画面锚点；禁止互相自证（见 `references/hyperframes-contract.md §9`）
 - **分镜稿只写 Markdown（`.md`）**：新项目不得生成 HTML 分镜稿；HTML 仅用于后续 HyperFrames 工程。旧项目只有用户明确要求时才转换
 - **大段落必须连贯**：先写“问题/因果/时间”主线，再写每段继承物与交给物；禁止主题跳变、突然换人物或对象、阶段倒退、重复开场/总结、未回答的问题被丢弃。每镜必须写“衔接”，段落交接不能用“过渡一下”代替
-- **多图少字（唯一核心验收项）**：分镜主体必须用图表达，文字只做标签。用 `viz_blocks.py` 的 5 类图示组件生成画面，完整解释交给旁白与单行字幕。`check_visual.py` 硬门禁全绿才算完成，具体判据见 §2.1
+- **多图少字 + 连续运动（双核心验收项）**：分镜主体必须用图表达，文字只做标签；`viz_blocks.py` 的 5 类组件只提供结构素材，不决定最终运动。每镜按 `references/motion-design.md` 设计连续动作，`check_visual.py` 与 `check_motion.py` 必须同时全绿。禁止整镜只写节点依次 `pop/rise`、卡片轮流入场；开场首句必须有可见主视觉
 - **主题是开工前的一次性选择，不是质量验收项**：先出暖白/深色两份分镜预览让用户二选一，选定后写 `theme.json`；之后不因个人偏好来回换色。`check_theme.py` 只检查页面与封面 V2 是否和选定主题一致，不评价主题好坏
-- **不是验收项，不要为它们返工**：光晕呼吸、粒子漂移、节点球旋转、整图呼吸、全局帧差。「语音没到内容不出现」靠内容图元按句读构建（`data-step` + `injectContentViz()`），不靠环境动效补画面
+- **不是验收项，不要为它们返工**：光晕呼吸、粒子漂移、节点球旋转、整图呼吸、全局帧差。「语音没到内容不出现」靠内容图元按句读构建（`data-step` + `injectContentViz()`），不靠环境动效补画面。首镜主体可在第 0 句用 `field` 落位，但后续状态仍按句读出现
+- **验收默认省 token**：不默认截图、不生成图片、不做逐镜图片化质检；只跑代码、结构、时间、锚点、首句可见性和语法检查。用户指出某镜问题时只检查该镜，优先读取 DOM 状态与元素属性
 - **画面右上角留空**：每镜页眉只保留左上角阶段标签，右侧不得出现系列名、受众、附注或任何常驻内容；封面页眉规则不受此约束
 - **不启动静态检查服务**：不得为预览、截图或校验自行启动 `python -m http.server`、静态站点服务，也不得用 curl 探测本地端口。交付现有 `index.html` / `review.html` 文件或用户明确要求的官方预览命令即可；这不等于省略脚本与无头浏览器校验
 - **用户手改内容优先级最高**：用户说“我修改了某文件，基于最新内容改”时，先读取该文件并备份；只做定点补丁，禁止运行 `build_index.py` / `build_scenes.py` 整页重建，禁止用旧模板、旧备份或分片覆盖用户原页。改前确认 S05 之外等无关区域未变化
@@ -72,9 +75,20 @@ token 的主要消耗点，按大小排序：
 
 实现链：`分镜稿.md` 每镜「视觉」字段（`story_parser.py` 校验）→ `build_index.py` 调 `viz_blocks.build()` 生成 SVG → `index.base.tpl` 的 `injectContentViz()` 把图元绑到句读、锚点前 `opacity:0` → `npm run check:visual` 出合规表。
 
-**开箱即合规**：`assets/scenes/s01–s03.html` 与 `build_index.py` 的 `S = [...]` 样例数据已全部改成图示镜，新项目初始化后直接跑 `check:visual` 应为全绿；把样例改回文字卡会被门禁拦下。图示镜没有 `.gx-rev`，`build_index.py` 会自动补一份只排字幕的 `sNN.js`，并按 `data-step` 把 `.viz [data-vfx]` 登记进 `sync_expect.json`；`check_sync.py` 额外在 20%/50%/80% 采样点运行时抽查「`data-step` 大于当前句读的图元 `opacity≈0`」——这才是「语音没到内容不出现」的可执行判据。
+**图示结构开箱即合规，动效不是范本**：`assets/scenes/s01–s03.html` 与 `build_index.py` 的 `S = [...]` 样例只保证 `check:visual` 全绿；它们仍使用通用入场，`check_motion.py` 会要求补动效契约与连续运动。新项目必须重新设计运动，不得把样例动画直接沿用为成片风格。图示镜没有 `.gx-rev`，`build_index.py` 会自动补一份只排字幕的 `sNN.js`，并按 `data-step` 把 `.viz [data-vfx]` 登记进 `sync_expect.json`；`check_sync.py` 额外在 20%/50%/80% 采样点运行时抽查「`data-step` 大于当前句读的图元 `opacity≈0`」——这才是「语音没到内容不出现」的可执行判据。
 
-数值门槛只拦「文字太多、图太少」，拦不住「图不知所云」；**最终仍需逐镜一帧目检：遮住字幕，这镜能不能靠图看懂**。
+数值门槛只拦「文字太多、图太少」，拦不住「图不知所云」或 PPT 式入场；最终运动风格由用户在阶段 4B review。默认不截图，先看以下静态判据：
+
+| 动效判据（`check_motion.py`） | 门槛 |
+|---|---|
+| 动效契约 | 模式、主体、状态变化、连续动作、收尾齐全 |
+| 首句画面 | 第 0 句至少有 1 个图元，且场景支持镜首落位 |
+| 连续运动 | 至少 1 个过程性动作或状态切换，不能只有 `pop/rise/slide` |
+| 状态变化 | 场景声明至少 1 次真实状态变化 |
+| 退出接续 | 使用退出的图元必须有后续状态或镜头收尾 |
+| 重复签名 | 连续镜头不得使用高度相同的入场序列 |
+
+实现链：分镜六项动效契约 → 选择 `assets/motion-patterns.json` 模式 → 复用结构素材或编写镜头级 SVG/场景脚本 → `check_motion.py` 静态门禁 → 阶段 4B 用户 review。机器不能判断美感，不能代替风格确认。
 
 ## 2.2 主题契约（用户二选一，脚本只守一致性）
 
@@ -96,11 +110,12 @@ python3 build_scenes.py --theme dark      # 也可直接指定；会同步写 th
 | 阶段 | 产出 | 门禁 |
 |---|---|---|
 | **0 素材** | `source.txt` + PNG + 确认固定约束；`preview_themes.py` 出暖白/深色两份分镜预览，由用户选定主题 | **主题必须 review** |
-| **1 分镜稿** | `分镜稿.md`：§03 段落衔接表；§04 每镜 4 行（旁白 / 分镜内容 / 动效 / 素材）+「视觉」图示字段 + 估时 + 衔接；§05 连读稿逐字同步；`story_parser.py` 校验通过 | **必须 review** |
-| **2 前三镜试片** | S01–S03 动效 + 配音 + 字幕，不渲染 | **必须 review** |
+| **1 分镜稿** | `分镜稿.md`：§03 段落衔接表；§04 每镜旁白 / 分镜内容 / 动效六项契约 / 素材 +「视觉」字段 + 估时 + 衔接；§05 连读稿逐字同步；`story_parser.py` 校验通过 | **必须 review** |
+| **2 前三镜试片** | S01–S03 动效 + 配音 + 字幕，不渲染；重点确认运动风格，避免后续批量沿用 PPT 模板 | **必须 review** |
 | **3 全片配音** | `build_voice.py` 一次批量生成全部 MP3 + `voice_timings.json` | — |
-| **4 全片动效** | `build_index.py` 调 `viz_blocks.py` 生成 5 类图示分片（内容图元按 `data-step` 锚定句读）→ `build_scenes.py` 拼装 `index.html` | — |
-| **5 校验** | `npm run check`（结构 / 时间 / 音画同步 / 语音基准 / **图文结构硬门禁** / 主题一致性）＋ `check:visual` 合规表 ＋ lint / validate；**无 MP4** | **必须 review** |
+| **4A 全片结构与配音** | 结构素材可复用 `viz_blocks.py`；全片配音与字幕时间轴一次生成 | 自动校验 |
+| **4B 全片连续动效** | 按分镜契约选择运动模式，编写镜头级连续动作；`check_motion.py` 全绿 | **必须 review** |
+| **5 校验** | `npm run check`（结构 / 时间 / 音画同步 / 语音基准 / **图文结构 + 动效双门禁** / 主题一致性）＋ lint / validate；**无 MP4、默认不截图** | **必须 review** |
 | **6 cover（按需）** | 按 `references/title-strategy.md` 选择非问句标题，再按 `references/cover-spec.md` 从封面简报 / 项目元数据产出 `cover/` 下 V1+V2 SVG + 标题.txt + 细节型描述.txt | 仅明确要求时 |
 | **7 渲染** | MP4 | **需用户明确批准** |
 
@@ -111,8 +126,9 @@ cd /path/to/新项目
 arch -arm64 python3 production/build_voice.py          # 新音轨（已存在跳过）；局部重生成加 --ids S02,S08 --force
 python3 production/build_index.py                       # 生成 S04+ 分片 + 句读对齐 + 拼装
 python3 production/build_scenes.py                      # 仅重拼（只改分片时）
-cd production && npm run check                          # 结构 / 时间 / 音画同步 / 语音基准 / 图文结构
-cd production && npm run check:visual                   # 16 镜「多图少字」合规表（硬门禁）
+cd production && npm run check                          # 结构 / 时间 / 同步 / 语音 / 图文 / 动效 / 主题
+cd production && npm run check:visual                   # 「多图少字」合规表（硬门禁）
+cd production && npm run check:motion                   # 首句 / 状态变化 / 连续动作 / 重复签名（硬门禁）
 cd production && npm run lint && npm run validate
 ```
 
@@ -138,7 +154,7 @@ cd production && npm run lint && npm run validate
 16. **禁止覆盖用户手改**。生成型工程与用户手改工程必须区分；后者只做备份＋定点补丁。任何重建前先问自己“是否会覆盖用户刚刚改的内容”，会则禁止执行。
 17. **返工先备份、再补丁、后验证**。备份最新 `index.html`、时间轴、对齐、目标镜分片和音轨；补丁失败时从备份恢复后重做，不得把半成品留在工程里。
 18. **句读一变，全链重算**。新增/删减一句后，旧句读索引全部失效；必须重新 ASR 对齐并逐元素确认语义锚点。禁止只把旧索引整体加一后假设仍然正确。
-19. **用时间点证明出现顺序**。对用户指出的错位镜，至少抽“出现前 / 出现后”两帧，并读取目标元素 `opacity`；必须从 0 到接近 1，不能只凭截图猜测。`check_sync.py` 输出必须包含“提前显影 0 项”；任何未讲到的 `.gx-rev` 在 20%/50%/80% 采样点都必须 `opacity≈0`。若该句尚未讲到关键词，应使用句内比例延迟入场。
+19. **用时间点与 DOM 状态证明出现顺序**。对用户指出的错位镜，读取“出现前 / 出现后”两个时间点的目标元素 `opacity` 与变换属性；必须从 0 到接近 1。默认不截图，不能只凭静态文件或截图猜测。`check_sync.py` 输出必须包含“提前显影 0 项”；任何未讲到的 `.gx-rev` 在 20%/50%/80% 采样点都必须 `opacity≈0`。若该句尚未讲到关键词，应使用句内比例延迟入场。
 20. **素材引用与视觉重构必须验收**。新闻原图只裁切、加框和批注，不改动事实；方法图可重绘但保留原结构关系。交付前确认素材路径、实际显示、色板统一和无遮挡。
 
 ## 5. 校验清单（不渲染）
@@ -153,11 +169,12 @@ npm run check:av             # 单独跑语音基准：ASR 词级时间戳反查
 npm run check:cover          # 封面自检：残留占位符 / 尺寸 / 非问句标题 / 三处标题一致 / 描述 / PNG（cover/ 为空时跳过）
 npm run lint                 # 0 error 即可；「拆子合成」是 Studio 编辑建议，可忽略
 npm run validate             # 浏览器运行、资源加载、WCAG AA 对比度
-npx --yes hyperframes snapshot --at 0.5,14.4,36.3 --no-end -o /tmp/check   # 边界帧目检
+python3 check_motion.py                                       # 首句 / 连续动作 / 状态变化 / 重复签名
+# 仅用户要求或目标镜确有画面问题时，才额外抽关键帧；不作为默认质检。
 find . -type f \( -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mov' \)  # 必须为空
 ```
 
-`check_sync.py` 输出必须包含“提前显影 0 项”；任何未讲到的 `.gx-rev` 在 20%/50%/80% 采样点都必须 `opacity≈0`。`check_timing.py` 会拦截动画参数中的 `.14` 等非零低透明占位，`build_scenes.py` 会在写盘前拦截语义元素 CSS 低透明占位。
+`check_sync.py` 输出必须包含“提前显影 0 项”；任何未讲到的 `.gx-rev` 在 20%/50%/80% 采样点都必须 `opacity≈0`。`check_motion.py` 输出必须包含“首句空白 0 项”与“纯入场动效 0 项”。`check_timing.py` 会拦截动画参数中的 `.14` 等非零低透明占位，`build_scenes.py` 会在写盘前拦截语义元素 CSS 低透明占位。
 
 运行时字幕检查（应 0 处 `<br>`）：用 Chrome `--headless --dump-dom` 抓 `.caption` 节点数。
 
@@ -191,9 +208,12 @@ cd production && npm run dev     # http://localhost:3002/#project/production
 | `assets/storyboard.base.md` | 唯一新项目分镜模板：§00–§09 + 衔接表 + 逐镜字段 | **只填内容，不另建 HTML** |
 | `assets/story_parser.py` | 校验镜号、必备字段、旁白同步、占位符与段落衔接 | 否；交付前必跑 |
 | `assets/build_voice.py` | 分镜稿提取旁白 → normalize → 批量 ChatTTS → loudnorm → ffprobe 回读 | 否 |
-| `assets/build_index.py` | 生成 S04+ 分镜分片（**默认调 `viz_blocks` 图示组件**）+ 登记同步锚点 + timeline/README；图示镜自动去掉 deck/foot-line 两层文字 | **只改 `S = [...]` 数据区**；镜数由 `jobs.json` 推导 |
+| `assets/build_index.py` | 生成分片 + 登记同步锚点 + timeline/README；通用镜默认调 `viz_blocks`，连续动效镜用 `custom_fragment=True` 保留自定义分片 | 改 `S = [...]`；可填 `motion` 元数据，镜数由 `jobs.json` 推导 |
 | `assets/viz_blocks.py` | 5 类参数化 SVG 图示组件（flow / compare / structure / quantity / state），只收短标签与数字，整句报错；每个 `data-step` 自检至少 1 个图元 | 否（复制即用） |
-| `assets/check_visual.py` | **图文结构硬门禁**：静态解析 16 镜，输出图元/文字/长句/纯文字卡/句读绑定合规表，失败退出码 1 | 否（复制即用）；`--prod` 可只读检查其它工程 |
+| `assets/check_visual.py` | **图文结构硬门禁**：静态解析各镜，输出图元/文字/长句/纯文字卡/句读绑定合规表，失败退出码 1 | 否（复制即用）；`--prod` 可只读检查其它工程 |
+| `assets/check_motion.py` | **连续动效硬门禁**：检查动效元数据、首句图元、过程性动作、状态变化、退出接续和重复动画签名 | 否（复制即用） |
+| `assets/motion-patterns.json` | 6 类镜头运动模式：主体、开场、状态变化、连续动作、收尾与反例 | 按分镜选择，不修改 |
+| `references/motion-design.md` | 镜头级动效契约、实现规则、review 门禁与省 token 默认值 | 阶段 1/2/4B 必读 |
 | `assets/themes.json` / `theme.py` | 暖白 / 深色两套 CSS 变量色板 + 注入与选择逻辑；深色取自用户成片 | 否（用户只在预览后选主题） |
 | `assets/preview_themes.py` | 一次生成暖白/深色两份静态分镜预览；`--choose` 写 `theme.json` | 否 |
 | `assets/check_theme.py` | 主题一致性门禁：`data-theme`、CSS 变量、封面 V2 底色 | 否（复制即用） |
@@ -211,9 +231,11 @@ cd production && npm run dev     # http://localhost:3002/#project/production
 ## 8. references（按阶段读，不要一次全量加载）
 
 - 定流程 / 门禁 → `references/workflow.md`
-- 定画面 / 色板 / 字幕 / 动效语法 → `references/visual-language.md`
+- 定画面 / 色板 / 字幕 → `references/visual-language.md`
+- 定镜头级连续动效 / 运动模式 / 阶段 4B review → `references/motion-design.md` ＋ `assets/motion-patterns.json`
 - 搭工程 / 调时间轴 / 修字幕 / 音字画同步 → `references/hyperframes-contract.md §9`
 - 配音参数与全部踩坑 → `references/voice-chattts.md`
 - 做封面（标题策略 / 生成规程 / 约束 / 自检） → `references/title-strategy.md` ＋ `references/cover-spec.md`
 - 维护封面资产（防成品内容回流） → `python3 scripts/check-cover-assets.py`
 - **省 token 策略与资产复用细则 → `references/token-economy.md`**
+- **复刻高动效参考片：文字→图示→三层动效（独立路线，不与本 skill 主线混用）→ `references/text-to-motion.md`** ＋ `assets/text2motion/`（spec 模板 / 渲染 / 抓帧 / 合成）。用于"给定一条高动效片，做观感同类视频"的需求；与本 skill 的编辑式纸媒风是两条路线，红线不冲突但不要把路线 B 的发光/光晕动效搬进路线 A

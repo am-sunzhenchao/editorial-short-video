@@ -10,6 +10,9 @@ VIZ_KINDS = ("流程", "对照", "结构", "数量", "状态",
              "flow", "compare", "structure", "quantity", "state")
 PPT_PHRASES = ("文字卡", "整页文档", "整段文字", "段落文字", "大段文字",
                "多列长句", "把旁白抄", "正文堆", "标题+正文+结论")
+MOTION_FIELDS = ("动效主体", "起始画面", "状态变化", "连续动作", "动效模式", "镜头收尾")
+MOTION_PATTERNS = ("生成漂移", "边界筛选", "汇流压缩", "路径推进", "状态演化",
+                   "证据审计", "自定义")
 
 
 def _cjk(value):
@@ -39,6 +42,34 @@ def _visual_errors(sid, value):
     return errs
 
 
+def _motion_errors(sid, shot):
+    """新项目必须通过镜头级动效契约；旧工程显式设 env 才允许审计。"""
+    if os.environ.get("EDITORIAL_LEGACY_MOTION") == "1":
+        return []
+    errs = []
+    for key in MOTION_FIELDS:
+        if not shot.get(key):
+            errs.append("%s 缺少「%s」；先写镜头级动效契约，禁止直接套 pop/rise 模板"
+                        % (sid, key))
+    if errs:
+        return errs
+    subject = shot.get("动效主体", "")
+    if subject in ("各个元素", "所有元素", "元素", "画面", "卡片") or "依次" in subject:
+        errs.append("%s 动效主体不明确：必须指定一个持续存在并变化的对象" % sid)
+    state = shot.get("状态变化", "")
+    has_transition = bool(re.search(r"→|->|变成|变为|切换|转为|从.+到.+(?:，|$)", state))
+    if not has_transition:
+        errs.append("%s 状态变化未写出前后差异；使用「A→B」或明确的状态切换描述" % sid)
+    action = shot.get("连续动作", "")
+    if not re.search(r"扫描|流入|汇入|生长|穿行|推进|漂移|切换|改写|拦截|标记|抽取|变形|翻转|接力|回灌|连续", action):
+        errs.append("%s 连续动作缺少过程性动词；不能只写出现、弹出或依次入场" % sid)
+    if shot.get("动效模式") not in MOTION_PATTERNS:
+        errs.append("%s 动效模式必须是 %s 之一" % (sid, "/".join(MOTION_PATTERNS)))
+    if re.search(r"^(?:依次|分别)?\s*(?:pop|rise|draw|slide|淡入|飘入|弹出)(?:\s*[、,，/]|\s*$)", shot.get("动效", "")):
+        errs.append("%s 动效仍是组件入场清单；补充连续动作与状态变化" % sid)
+    return errs
+
+
 def _clean(value):
     return re.sub(r"\s+", " ", value).strip()
 
@@ -51,7 +82,7 @@ def _md_shots(text):
         sid, body = blocks[i], blocks[i + 1]
         fields = {}
         for key, value in re.findall(
-            r"(?m)^-\s+(章节|估时|画面标题|衔接|旁白|视觉|分镜内容|动效|素材|可见产物)[：:]\s*(.*?)(?=^\s*-\s+[^：\n]+[：:]|\Z)",
+            r"(?m)^-\s+(章节|估时|画面标题|衔接|旁白|视觉|分镜内容|动效|动效主体|起始画面|状态变化|连续动作|动效模式|镜头收尾|素材|可见产物)[：:]\s*(.*?)(?=^\s*-\s+[^：\n]+[：:]|\Z)",
             body, re.S
         ):
             if key in fields:
@@ -128,6 +159,7 @@ def validate_story(path=None):
             if re.search(r"待填|TODO|TBD", " ".join(shot.values())):
                 errors.append("%s 仍有占位内容" % shot["id"])
             errors.extend(_visual_errors(shot["id"], shot.get("视觉", "")))
+            errors.extend(_motion_errors(shot["id"], shot))
             desc = shot.get("分镜内容", "")
             for phrase in PPT_PHRASES:
                 if phrase in desc:
@@ -150,4 +182,5 @@ if __name__ == "__main__":
         print("[error]", error)
     if errors:
         raise SystemExit(1)
-    print("[ok] %d 镜；结构、镜号、旁白同步、衔接与「视觉」图示化字段校验通过" % len(shots))
+    mode = "历史工程审计模式（未强制动效契约）" if os.environ.get("EDITORIAL_LEGACY_MOTION") == "1" else "动效契约已校验"
+    print("[ok] %d 镜；结构、镜号、旁白同步、衔接、图示化与%s通过" % (len(shots), mode))
